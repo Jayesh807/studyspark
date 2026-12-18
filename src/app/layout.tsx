@@ -5,7 +5,6 @@ import "./globals.css";
 
 import { Suspense } from "react";
 import { AccentColorApplier } from "@/components/accent-color-applier";
-import { AdSenseScript } from "@/components/adsense-script";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { TopProgressBar } from "@/components/shared/top-progress-bar";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -90,6 +89,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className="scroll-smooth">
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2386290817773445"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body
         className={`${poppins.variable} font-sans antialiased bg-background text-foreground`}
       >
@@ -111,7 +117,6 @@ export default function RootLayout({
             `,
           }}
         />
-        <AdSenseScript />
         <JsonLd id="website-schema" data={websiteSchema()} />
         <JsonLd id="organization-schema" data={organizationSchema()} />
 

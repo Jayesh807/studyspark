@@ -26,7 +26,7 @@ export function AdSenseScript() {
 
       const script = document.createElement("script");
       script.src =
-        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7098669863322522";
+        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2386290817773445";
       script.async = true;
       script.crossOrigin = "anonymous";
       document.head.appendChild(script);
