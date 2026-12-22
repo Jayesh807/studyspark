@@ -2,7 +2,13 @@
 // Updated TextToPdfPanel: Cleaned layout to exactly match centered DoubtPanel styling
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FormattedAnswer } from "../formatted-answer";
 import { createPortal } from "react-dom";
+import { useTextDraft } from "@/hooks/use-text-draft";
+import dynamic from "next/dynamic";
+import { toolIcons } from "@/components/landing/tool-icons";
+import { LauncherIcon } from "@/components/tools/launcher-icon";
+import { toolLinks } from "@/content/tool-links";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
@@ -25,11 +31,16 @@ import {
   FileText,
   Flag,
   HelpCircle,
+  Camera,
+  QrCode,
+  FilePenLine,
+  Gauge,
+  Image as ImageIcon,
   Lightbulb,
   Loader2,
   MessageSquareText,
   PartyPopper,
-  Play,
+  ListChecks,
   Plus,
   Printer,
   Rocket,
@@ -44,7 +55,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { apiFetch, handleError } from "@/lib/api";
+import { AI_TOOLS, ownsPlan, type Access, type Usage } from "@/lib/payments/razorpay-plans";
+import { ApiError, apiFetch, handleError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { GlassCard, PageTransition, StaggerContainer, StaggerItem } from "@/components/shared/motion";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +64,11 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { RazorpayModal, type PlanId } from "@/components/dashboard/razorpay-modal";
+import { PassportPhotoStudio } from "@/components/tools/passport-photo-studio";
+import { QrGeneratorStudio } from "@/components/tools/qr-generator/client";
+import { ExamResizerStudio } from "@/components/tools/exam-resizer-studio";
+import { ImageCompressorStudio } from "@/components/tools/image-compressor-studio";
+import { ImageConverterStudio } from "@/components/tools/image-converter-studio";
 import type { GeneratedResume, ResumeMakerInput } from "@/lib/resume/schema";
 
 interface StudyDocument {
@@ -80,8 +97,19 @@ interface ChatMessage {
   sources?: Array<{ pageNumber: number; score: number }>;
 }
 
-type StudyTool = "quiz" | "doubt" | "textToPdf" | "resume";
-type ViewMode = "hub" | "quiz" | "doubt" | "textToPdf" | "resume";
+const BrowserPdfEditor = dynamic(() => import("@/app/tools/text-to-pdf/editor"), {
+  loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-white/5" aria-label="Loading editor" />,
+});
+const PdfToolkit = dynamic(() => import("@/components/tools/pdf-toolkit"), { ssr: false });
+const GradeCalculator = dynamic(() => import("@/components/tools/cgpa-calculator"), { ssr: false });
+const moreTools = ["pdfKit", "grades"] as const;
+const studyTools = ["quiz", "doubt", "textToPdf", "resume", "imageConverter", "imageCompressor", "passportPhoto", "qrGenerator", "examResizer", "browserPdf", ...moreTools] as const;
+type StudyTool = typeof studyTools[number];
+
+function usesPdfUpload(tool: StudyTool) {
+  return tool === "quiz" || tool === "doubt" || tool === "textToPdf";
+}
+type ViewMode = "hub" | StudyTool;
 type QuizCount = 5 | 10;
 
 const ANSWER_SEPARATOR = " || ";
@@ -116,6 +144,32 @@ function isQuizAnswerCorrect(question: QuizQuestion, selected?: string) {
   return expected.length === actual.length && expected.every((answer, index) => answer === actual[index]);
 }
 
+function WorkspaceUpgrade({ unlimited, onUpgrade }: { unlimited: boolean; onUpgrade: () => void }) {
+  if (unlimited) {
+    return (
+      <span className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-400/10 px-3.5 text-xs font-extrabold text-amber-700 dark:text-amber-300 shrink-0">
+        <Crown className="size-4" aria-hidden="true" />
+        Unlimited Pass
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onUpgrade}
+      aria-haspopup="dialog"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-orange-400 p-1 pr-2.5 text-xs font-bold text-orange-950 shadow-[0_0_16px_rgba(249,115,22,0.45)] transition-[background-color,box-shadow] hover:bg-orange-300 hover:shadow-[0_0_22px_rgba(249,115,22,0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 sm:text-sm"
+    >
+      <span className="flex size-7 items-center justify-center rounded-full border border-current/20 bg-current/15">
+        <Crown className="size-4 fill-current" aria-hidden="true" />
+      </span>
+      Upgrade
+      <ChevronRight className="hidden size-5 rounded-full bg-current/15 p-0.5 sm:block" strokeWidth={3} aria-hidden="true" />
+    </button>
+  );
+}
+
 function SubPageHeader({
   activeTool,
   document,
@@ -140,17 +194,25 @@ function SubPageHeader({
   onUpload?: (file: File) => Promise<void>;
   onDownloadQuiz?: () => void;
   hasQuestions?: boolean;
-  premiumStatus?: {
-    tenQuestionTrialsUsed: number;
-    resumeGenerationsUsed: number;
-    hasUnlockedTenQuestions: boolean;
-    hasUnlockedResume: boolean;
-  };
+  premiumStatus?: Access & Usage;
   onOpenUpgrade?: (plan?: PlanId) => void;
 }) {
   const headerFileInputRef = useRef<HTMLInputElement>(null);
+  const activeTab = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const tab = activeTab.current;
+    const strip = tab?.parentElement;
+    if (!tab || !strip) return;
+    const reveal = () => {
+      strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [activeTool]);
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-slate-950/40 backdrop-blur-md border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-300 w-full p-3 sm:p-4">
+    <div className="flex flex-col gap-3 rounded-2xl bg-slate-950/40 backdrop-blur-md border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-300 w-full p-3 sm:p-4 print:hidden">
       {/* Hidden file input for header Change PDF button */}
       {onUpload && (
         <input
@@ -187,6 +249,37 @@ function SubPageHeader({
                 <span>AI Exam Simulator</span>
               </span>
             )}
+            {(activeTool === "pdfKit" || activeTool === "grades") && toolLinks[activeTool].name}
+            {activeTool === "browserPdf" && (
+              <span className="flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5 text-rose-400" />
+                Text to PDF
+              </span>
+            )}
+            {activeTool === "examResizer" && (
+              <span className="flex items-center gap-1.5">
+                <FilePenLine className="h-3.5 w-3.5 text-amber-400" />
+                Exam Form Resizer
+              </span>
+            )}
+            {activeTool === "qrGenerator" && (
+              <span className="flex items-center gap-1.5">
+                <QrCode className="h-3.5 w-3.5 text-indigo-400" />
+                QR Code Generator
+              </span>
+            )}
+            {activeTool === "passportPhoto" && (
+              <span className="flex items-center gap-1.5">
+                <Camera className="h-3.5 w-3.5 text-violet-400" />
+                Passport Photo Maker
+              </span>
+            )}
+            {activeTool === "imageCompressor" && (
+              <span className="flex items-center gap-1.5">
+                <Gauge className="h-3.5 w-3.5 text-teal-400 shrink-0" />
+                <span>Image Compressor</span>
+              </span>
+            )}
             {activeTool === "doubt" && (
               <span className="flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 text-violet-400 shrink-0" />
@@ -205,29 +298,18 @@ function SubPageHeader({
                 <span>AI Resume Maker</span>
               </span>
             )}
+            {activeTool === "imageConverter" && (
+              <span className="flex items-center gap-1.5">
+                <ImageIcon className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                <span>Image to PDF &amp; Converter</span>
+              </span>
+            )}
           </Badge>
 
-          {/* Premium Badge / Upgrade Button matching exact reference design */}
-          {premiumStatus?.hasUnlockedTenQuestions && premiumStatus?.hasUnlockedResume ? (
-            <div className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-400/10 px-3.5 text-xs font-extrabold text-amber-300 shadow-sm shrink-0">
-              <Crown className="h-4 w-4 text-amber-300 fill-amber-300/30" />
-              <span>Unlimited Pass</span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onOpenUpgrade?.("combo")}
-              className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 p-1 pr-2.5 text-xs font-extrabold text-white shadow-[0_0_18px_rgba(249,115,22,0.55)] border border-white/40 transition-all hover:scale-105 hover:shadow-[0_0_24px_rgba(236,72,153,0.75)] active:scale-95 shrink-0 cursor-pointer"
-            >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/25 backdrop-blur-md shadow-inner border border-white/30">
-                <Crown className="h-4 w-4 fill-white text-white drop-shadow-sm" />
-              </div>
-              <span className="text-xs sm:text-sm font-extrabold tracking-wide text-white drop-shadow-sm px-0.5">Upgrade</span>
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-white/25 backdrop-blur-md">
-                <ChevronRight className="h-3.5 w-3.5 text-white stroke-[3]" />
-              </div>
-            </button>
-          )}
+          <WorkspaceUpgrade
+            unlimited={ownsPlan(premiumStatus, "combo")}
+            onUpgrade={() => onOpenUpgrade?.("combo")}
+          />
 
           {uploading ? (
             <motion.div
@@ -255,8 +337,8 @@ function SubPageHeader({
       {/* Bottom row: Mode pills & Right Action Group (5 Qs, 10 Qs, Change PDF, Download Quiz) */}
       <div className="flex w-full flex-col items-stretch justify-center gap-2 border-t border-white/5 pt-2 sm:flex-row sm:items-center sm:justify-between">
         {/* Tool selector tabs with Glassmorphism and Sliding Animation */}
-        <div className="flex h-10 w-full max-w-full items-center justify-start gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 shadow-inner scrollbar-none sm:w-auto sm:justify-center">
-          {(["quiz", "doubt", "textToPdf", "resume"] as const).map((tool) => {
+        <div className="relative flex h-10 w-full min-w-0 max-w-full items-center justify-start gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 shadow-inner scrollbar-none sm:w-auto">
+          {studyTools.map((tool) => {
             const isActive = activeTool === tool;
             let label = "";
             let Icon = BrainCircuit;
@@ -271,18 +353,48 @@ function SubPageHeader({
               Icon = Sparkles;
               activeBg = "bg-gradient-to-r from-violet-600/80 to-fuchsia-600/80";
             } else if (tool === "textToPdf") {
-              label = "Text to PDF";
+              label = "PDF Studio";
               Icon = FileText;
               activeBg = "bg-emerald-600/80";
-            } else {
+            } else if (tool === "pdfKit" || tool === "grades") {
+              label = tool === "pdfKit" ? "PDF Toolkit" : "CGPA Calculator";
+              Icon = toolIcons[tool].icon;
+              activeBg = tool === "pdfKit" ? "bg-red-600/80" : "bg-blue-600/80";
+            } else if (tool === "browserPdf") {
+              label = "Text to PDF";
+              Icon = FileText;
+              activeBg = "bg-rose-600/80";
+            } else if (tool === "resume") {
               label = "Resume";
               Icon = FileText;
               activeBg = "bg-amber-600/80";
+            } else if (tool === "examResizer") {
+              label = "Exam Resizer";
+              Icon = FilePenLine;
+              activeBg = "bg-orange-600/80";
+            } else if (tool === "qrGenerator") {
+              label = "QR Generator";
+              Icon = QrCode;
+              activeBg = "bg-indigo-600/80";
+            } else if (tool === "passportPhoto") {
+              label = "Passport Photo";
+              Icon = Camera;
+              activeBg = "bg-violet-600/80";
+            } else if (tool === "imageCompressor") {
+              label = "Compress Image";
+              Icon = Gauge;
+              activeBg = "bg-teal-600/80";
+            } else {
+              label = "Image to PDF";
+              Icon = ImageIcon;
+              activeBg = "bg-sky-600/80";
             }
 
             return (
               <button
                 key={tool}
+                ref={isActive ? activeTab : undefined}
+                aria-pressed={isActive}
                 type="button"
                 onClick={() => onSelectTool(tool)}
                 className="relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap focus:outline-none"
@@ -334,9 +446,9 @@ function SubPageHeader({
                       if (
                         num === 10 &&
                         !premiumStatus?.hasUnlockedTenQuestions &&
-                        (premiumStatus?.tenQuestionTrialsUsed ?? 0) >= 5
+                        (premiumStatus?.tenQuestionTrialsUsed ?? 0) >= AI_TOOLS.exam_10q.limit
                       ) {
-                        toast.error("Free 10-Question trial limit reached (5/5). Upgrade for lifetime access!");
+                        toast.error("Free 10-Question trial limit reached (4/4). Upgrade for lifetime access!");
                         onOpenUpgrade?.("exam_10q");
                         return;
                       }
@@ -363,7 +475,7 @@ function SubPageHeader({
                       {num} Qs
                       {num === 10 && !premiumStatus?.hasUnlockedTenQuestions && (
                         <span className="text-[9px] text-amber-300 font-extrabold ml-0.5">
-                          ({Math.max(0, 5 - (premiumStatus?.tenQuestionTrialsUsed ?? 0))} Left)
+                          ({Math.max(0, AI_TOOLS.exam_10q.limit - (premiumStatus?.tenQuestionTrialsUsed ?? 0))} Left)
                         </span>
                       )}
                     </span>
@@ -374,7 +486,7 @@ function SubPageHeader({
           )}
 
           {/* Change PDF button */}
-          {onUpload && activeTool !== "resume" && (
+          {onUpload && usesPdfUpload(activeTool) && (
             <button
               type="button"
               disabled={uploading}
@@ -405,7 +517,7 @@ const LIMITS = [
   { label: "PDF only", value: "5 MB" },
   { label: "Pages", value: "30 max" },
   { label: "Quiz", value: "5 MCQs" },
-  { label: "Doubts", value: "10 per PDF" },
+  { label: "Doubts", value: "10 free per account" },
   { label: "Text PDF", value: "15,000 chars" },
 ];
 
@@ -430,57 +542,6 @@ const TOOL_TABS = [
   },
 ];
 
-function cleanLatexText(text: string) {
-  return text
-    .replace(/\$\\(?:Omega|ohm)\$/gi, "Ohm (Ω)")
-    .replace(/\$\\text\{([^}]+)\}\$/gi, "$1")
-    .replace(/\$([^$]+)\$/g, "$1")
-    .replace(/\\(?:Omega|ohm)/gi, "Ω")
-    .replace(/\(\$\\?\\?\)/g, "")
-    .replace(/\(\$\\/g, "(")
-    .replace(/[\$\\]/g, "")
-    .trim();
-}
-
-function FormattedAnswer({ text }: { text: string }) {
-  const cleanedText = cleanLatexText(text);
-  const lines = cleanedText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-
-  if (lines.length <= 1) {
-    return <p className="whitespace-pre-wrap leading-relaxed">{cleanedText}</p>;
-  }
-
-  return (
-    <div className="space-y-2 leading-relaxed">
-      {lines.map((line, index) => {
-        const headingMatch = line.match(/^(.+?):\s*(.*)$/);
-        const bulletMatch = line.match(/^[-*]\s+(.+)$/);
-
-        if (bulletMatch) {
-          return (
-            <div key={`${line}-${index}`} className="flex gap-2">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-500" />
-              <p>{bulletMatch[1]}</p>
-            </div>
-          );
-        }
-
-        if (headingMatch) {
-          return (
-            <div key={`${line}-${index}`}>
-              <span className="font-bold text-cyan-700 dark:text-cyan-300">
-                {headingMatch[1]}:
-              </span>{" "}
-              {headingMatch[2] && <span>{headingMatch[2]}</span>}
-            </div>
-          );
-        }
-
-        return <p key={`${line}-${index}`}>{line}</p>;
-      })}
-    </div>
-  );
-}
 function UploadPanel({
   document,
   busy,
@@ -1357,7 +1418,8 @@ function CelebrationModal({
 function QuizPanel({
   document,
   questions,
-  busy,
+  generating,
+  uploading,
   quizCount,
   onCountChange,
   onGenerate,
@@ -1365,12 +1427,18 @@ function QuizPanel({
 }: {
   document: StudyDocument | null;
   questions: QuizQuestion[];
-  busy: boolean;
+  generating: boolean;
+  uploading: boolean;
   quizCount: QuizCount;
   onCountChange: (count: QuizCount) => void;
   onGenerate: () => Promise<void>;
   onUpload?: (file: File) => Promise<void>;
 }) {
+  const busy = generating || uploading;
+  const ready = questions.length === quizCount;
+  const actionLabel = uploading ? "Uploading PDF…" : generating ? "Generating…" :
+    !document ? "Choose PDF" : ready ? "Regenerate" : `Generate ${quizCount} questions`;
+
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -1457,155 +1525,74 @@ function QuizPanel({
         className="hidden"
         onChange={handleFileChange}
       />
-      {questions.length === 0 ? (
-        <div className="my-auto flex flex-col items-center justify-center py-6 text-center w-full max-w-xl mx-auto space-y-5 animate-in fade-in zoom-in-95 duration-300">
-          {document && (
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3.5 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-500/25 shadow-sm max-w-md sm:max-w-lg mb-1 truncate"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              <span className="truncate">
-                PDF Indexed: <span className="font-normal text-slate-300">{document.fileName}</span>
-              </span>
-            </motion.div>
-          )}
-          <div className="space-y-2">
-            <h3
-              style={{ fontFamily: "var(--font-poppins), sans-serif" }}
-              className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-100 flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <span>No Quiz Generated Yet</span>
-              <BrainCircuit className="h-7 w-7 sm:h-8 sm:w-8 text-cyan-400 shrink-0" />
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-              Generate {quizCount} interactive questions grounded in your course PDF.
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="my-auto flex flex-col items-center justify-center py-6 text-center w-full max-w-xl mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-300">
-          {/* Clean Title & Subtitle */}
-          <div className="space-y-1.5">
-            <h3
-              style={{ fontFamily: "var(--font-poppins), sans-serif" }}
-              className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-100 flex items-center justify-center gap-2.5 whitespace-nowrap"
-            >
-              <span>Ready for Exam Practice!</span>
-              <Rocket className="h-8 w-8 sm:h-10 sm:w-10 text-pink-500 animate-bounce shrink-0" />
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto truncate">
-              Grounded in <span className="font-semibold text-slate-200">{document?.fileName || "your study PDF"}</span>
-            </p>
-          </div>
-
-          {/* 3 Pills aligned in 1 single row with uniform Cyan/Blue styling */}
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 max-w-full overflow-x-auto scrollbar-none pt-0.5 whitespace-nowrap">
-            <span className="inline-flex items-center gap-1 sm:gap-1.5 rounded-[15px] bg-cyan-500/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-cyan-400 border border-cyan-500/30 shrink-0">
-              <BrainCircuit className="h-3.5 w-3.5" />
-              {questions.length === quizCount ? questions.length : quizCount} Questions
-            </span>
-            <span className="inline-flex items-center gap-1 sm:gap-1.5 rounded-[15px] bg-cyan-500/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-cyan-400 border border-cyan-500/30 shrink-0">
-              <Clock className="h-3.5 w-3.5" />
-              {questions.length === quizCount ? questions.length : quizCount} Mins Duration
-            </span>
-            <span className="inline-flex items-center gap-1 sm:gap-1.5 rounded-[15px] bg-cyan-500/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-cyan-400 border border-cyan-500/30 shrink-0">
-              <Zap className="h-3.5 w-3.5" />
-              Interactive Test
-            </span>
-          </div>
-
-          {/* Action Buttons in 1 Row */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full max-w-xl pt-2">
-            {questions.length === quizCount ? (
-              <>
-                <Button
-                  type="button"
-                  onClick={() => setIsTestModeOpen(true)}
-                  className="h-11 sm:h-12 w-full rounded-[15px] bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-white font-extrabold px-3 text-xs sm:text-sm shadow-lg shadow-cyan-500/25 transition-all duration-300 hover:scale-[1.02] flex items-center justify-center border border-cyan-400/30"
-                >
-                  <span className="truncate">Start Exam Mode ({quizCount} Qs)</span>
-                </Button>
-
-                <Button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void onGenerate()}
-                  variant="outline"
-                  className="h-11 sm:h-12 w-full rounded-[15px] border border-indigo-500/40 bg-slate-800/80 hover:bg-slate-800 text-indigo-300 hover:text-indigo-200 font-bold px-3 text-xs sm:text-sm shadow-sm transition-all duration-300 hover:scale-[1.02] flex items-center justify-center"
-                >
-                  {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin shrink-0 text-indigo-400" /> : <RotateCcw className="mr-1.5 h-4 w-4 shrink-0 text-indigo-400" />}
-                  <span className="truncate">{busy ? `Generating ${quizCount} Qs...` : `Re-generate ${quizCount} Qs`}</span>
-                </Button>
-              </>
+      <section
+        aria-labelledby="exam-practice-title"
+        className="mx-auto my-auto w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left sm:p-7"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-950/70 text-emerald-400">
+            {ready ? (
+              <CheckCircle2 className="size-5" strokeWidth={1.6} aria-hidden="true" />
             ) : (
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => void onGenerate()}
-                className="col-span-2 h-12 w-full rounded-[15px] bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-500 text-white font-bold px-6 text-sm shadow-xl shadow-cyan-500/25 hover:scale-105 transition-all flex items-center justify-center"
-              >
-                {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Sparkles className="mr-2 h-5 w-5 text-cyan-200" />}
-                <span className="truncate">{busy ? `Generating ${quizCount} Questions Quiz...` : `Generate ${quizCount} Questions Quiz`}</span>
-              </Button>
+              <ListChecks className="size-5 text-cyan-400" strokeWidth={1.6} aria-hidden="true" />
             )}
+          </span>
+          <div className="min-w-0">
+            <h3 id="exam-practice-title" className="text-xl font-semibold tracking-tight text-slate-50 sm:text-2xl">
+              {ready ? "Your exam is ready" : "Create a practice exam"}
+            </h3>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-400">
+              <FileText className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate" title={document?.fileName}>{document?.fileName || "Choose a PDF to get started"}</span>
+            </p>
           </div>
         </div>
-      )}
 
-      {/* Centered Bottom Input Bar (ChatGPT & Gemini Style) */}
-      {questions.length === 0 && (
-        <div className="relative group w-full max-w-xl sm:max-w-2xl mx-auto mt-auto pt-4 pb-16 sm:pb-0 px-2 sm:px-0">
-          <div className="absolute -inset-0.5 rounded-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-500 opacity-15 blur-sm transition duration-500 group-hover:opacity-30 group-focus-within:opacity-40 group-focus-within:blur-md" />
-          <div
+        <dl className="my-6 grid grid-cols-3 divide-x divide-slate-800 border-y border-slate-800 py-4 text-center">
+          <div>
+            <dt className="text-xs text-slate-400">Questions</dt>
+            <dd className="mt-1 text-sm font-semibold text-slate-100 sm:text-base">{quizCount}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-400">Duration</dt>
+            <dd className="mt-1 text-sm font-semibold text-slate-100 sm:text-base">{quizCount} min</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-400">Format</dt>
+            <dd className="mt-1 text-sm font-semibold text-slate-100 sm:text-base">MCQ</dd>
+          </div>
+        </dl>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {ready && (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => setIsTestModeOpen(true)}
+              className="h-11 rounded-lg text-sm font-semibold sm:flex-1"
+            >
+              Start exam
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={busy}
             onClick={() => {
-              if (busy) return;
               if (!document) {
                 fileInputRef.current?.click();
                 return;
               }
               void onGenerate();
             }}
-            className="relative flex items-center justify-between rounded-full bg-white/5 px-4 sm:px-6 py-3.5 sm:py-4.5 shadow-2xl backdrop-blur-md border border-white/10 cursor-pointer select-none focus-within:ring-2 focus-within:ring-cyan-500/70 hover:bg-white/10 transition-all"
+            variant={ready ? "outline" : "default"}
+            className="h-11 rounded-lg text-sm font-medium sm:flex-1"
           >
-            <div className="flex items-center min-w-0 flex-1 mr-2 sm:mr-3">
-              <BrainCircuit className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-cyan-400 shrink-0 mr-2 sm:mr-3 animate-pulse" />
-              <span className="text-xs sm:text-base text-slate-100 font-medium truncate">
-                {document
-                  ? busy
-                    ? "Generating interactive quiz..."
-                    : `Generate ${quizCount} Q Quiz`
-                  : "Upload a PDF first to generate quiz"}
-              </span>
-            </div>
-
-            <div className="ml-2 sm:ml-3 flex items-center shrink-0">
-              <Button
-                disabled={busy}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (busy) return;
-                  if (!document) {
-                    fileInputRef.current?.click();
-                    return;
-                  }
-                  setChecked(false);
-                  void onGenerate();
-                }}
-                className="h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-gradient-to-r from-cyan-500/80 via-indigo-500/80 to-purple-600/80 p-0 text-white shadow-lg backdrop-blur-sm transition-all hover:scale-105 disabled:opacity-40 disabled:hover:scale-100 flex items-center justify-center border border-white/10"
-                aria-label="Generate Quiz"
-              >
-                {busy ? (
-                  <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
-                ) : (
-                  <Play className="h-3.5 w-3.5 sm:h-5 sm:w-5 fill-current ml-0.5" />
-                )}
-              </Button>
-            </div>
-          </div>
+            {!busy && !document && <Upload className="size-4" aria-hidden="true" />}
+            {!busy && ready && <RotateCcw className="size-4" aria-hidden="true" />}
+            <span aria-live="polite">{actionLabel}</span>
+          </Button>
         </div>
-      )}
+      </section>
 
       {showCelebration && (
         <CelebrationModal
@@ -1641,7 +1628,7 @@ function DoubtPanel({
   onAsk: (question: string) => Promise<void>;
   onUpload?: (file: File) => Promise<void>;
 }) {
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useTextDraft("question");
   const endRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1791,7 +1778,7 @@ function DoubtPanel({
                 placeholder={
                   document
                     ? remainingDoubts <= 0
-                      ? "Daily doubt limit reached"
+                      ? "Free questions used up"
                       : "Ask Sparks AI anything from your PDF..."
                     : "Upload a PDF first from the Hub to ask doubts"
                 }
@@ -1839,7 +1826,7 @@ function DoubtPanel({
 
                   <div
                     className={cn(
-                      "w-fit max-w-[85%] sm:max-w-[78%] rounded-3xl px-4 py-3 text-sm shadow-md transition-all",
+                      "min-w-0 w-fit max-w-[85%] sm:max-w-[78%] rounded-3xl px-4 py-3 text-sm shadow-md transition-all",
                       isStudent
                         ? "rounded-tr-sm bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-600 text-white shadow-violet-500/15 font-medium"
                         : message.found === false
@@ -1917,7 +1904,7 @@ function DoubtPanel({
                 placeholder={
                   document
                     ? remainingDoubts <= 0
-                      ? "Daily doubt limit reached"
+                      ? "Free questions used up"
                       : "Ask follow-up question..."
                     : "Upload a PDF first to ask doubts"
                 }
@@ -1941,20 +1928,35 @@ function DoubtPanel({
   );
 }
 
+const pdfFormats = [
+  ["auto", "Auto"],
+  ["english", "English"],
+  ["hindi", "Hindi (हिन्दी)"],
+  ["maths", "Science & Maths"],
+  ["code", "Code"],
+  ["summary", "Summary"],
+] as const;
+type PdfFormat = (typeof pdfFormats)[number][0];
+
 function TextToPdfPanel({
   busy,
-  pdfReady,
+  format,
+  onFormatChange,
+  generated,
   onGenerate,
   onSaveAsPdf,
   onDownload,
 }: {
   busy: boolean;
-  pdfReady: boolean;
-  onGenerate: (text: string, tag?: "english" | "hindi" | "maths" | "summary" | "code") => Promise<void>;
+  format: PdfFormat;
+  onFormatChange: (format: PdfFormat) => void;
+  generated: { text: string; format: PdfFormat } | null;
+  onGenerate: (text: string, tag?: Exclude<PdfFormat, "auto">) => Promise<void>;
   onSaveAsPdf: () => void;
   onDownload: () => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText, draftFailed] = useTextDraft("pdf-studio");
+  const pdfReady = generated?.format === format && generated.text === text.trim();
 
   const trimmedTextLength = text.trim().length;
   const textLength = text.length;
@@ -1964,7 +1966,8 @@ function TextToPdfPanel({
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!canGenerate) return;
-    void onGenerate(text.trim());
+    if (pdfReady) return onSaveAsPdf();
+    void onGenerate(text.trim(), format === "auto" ? undefined : format);
   };
 
   return (
@@ -1982,6 +1985,24 @@ function TextToPdfPanel({
           <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed px-2">
             Paste your rough notes or study material below to generate beautifully styled, print-ready PDF notes.
           </p>
+          <fieldset disabled={busy} className="mx-auto max-w-2xl">
+            <legend className="mx-auto mb-2 text-xs font-medium text-slate-300">PDF format</legend>
+            <div className="flex flex-wrap justify-center gap-2">
+              {pdfFormats.map(([value, label]) => (
+                <label key={value} className={busy ? "cursor-wait opacity-60" : "cursor-pointer"}>
+                  <input type="radio" name="pdf-format" value={value} checked={format === value}
+                    onChange={() => onFormatChange(value)} className="peer sr-only" />
+                  <span className="inline-flex min-h-10 items-center rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-medium text-slate-300 peer-checked:border-[var(--action-bg)] peer-checked:bg-[var(--action-bg)] peer-checked:text-[color:var(--action-text)] peer-checked:ring-1 peer-checked:ring-white/50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white">
+                    {label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {text && <div className="text-xs text-slate-400">
+            {draftFailed ? "Autosave unavailable. Copy your notes before leaving." : "Draft saved in this browser."}
+            <button type="button" className="ml-3 underline" onClick={() => setText("")}>Clear draft</button>
+          </div>}
 
           {pdfReady && (
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -2112,6 +2133,25 @@ const RESUME_SAMPLE: ResumeMakerInput = {
 
 const emptyProject = () => ({ name: "", tech: "", link: "", details: "" });
 const emptyExperience = () => ({ role: "", organization: "", dates: "", details: "" });
+
+function readResumeDraft(raw: string): ResumeMakerInput {
+  if (!raw) return RESUME_SAMPLE;
+  try {
+    const data = JSON.parse(raw);
+    // Drafts can be incomplete, unlike the validated submission.
+    if (!data || !["education", "experience", "projects"].every(key =>
+      Array.isArray(data[key]) && data[key].every((row: unknown) =>
+        row && typeof row === "object" && Object.values(row).every(value => typeof value === "string")
+      )
+    )) return RESUME_SAMPLE;
+    if (Object.entries(data).some(([key, value]) =>
+      !["education", "experience", "projects"].includes(key) && typeof value !== "string"
+    )) return RESUME_SAMPLE;
+    return data;
+  } catch {
+    return RESUME_SAMPLE;
+  }
+}
 
 function escapeHtml(value: string) {
   return value
@@ -2621,7 +2661,11 @@ function ResumeMakerPanel({
   onOpenUpgrade?: (plan?: PlanId) => void;
   onGenerationSuccess?: () => void;
 }) {
-  const [formData, setFormData] = useState<ResumeMakerInput>(RESUME_SAMPLE);
+  const [resumeDraft, saveResumeDraft] = useTextDraft("resume");
+  const formData = useMemo(() => readResumeDraft(resumeDraft), [resumeDraft]);
+  function setFormData(next: ResumeMakerInput) {
+    saveResumeDraft(next === RESUME_SAMPLE ? "" : JSON.stringify(next));
+  }
   const [resume, setResume] = useState<GeneratedResume | null>(null);
   const [editedResumeHtml, setEditedResumeHtml] = useState<string | null>(null);
   const [isEditingPreview, setIsEditingPreview] = useState(false);
@@ -2671,6 +2715,7 @@ function ResumeMakerPanel({
       setIsEditingPreview(false);
       toast.success("AI resume generated");
     } catch (error) {
+      if (error instanceof ApiError && error.status === 403) return onOpenUpgrade?.("resume");
       handleError(error, "Could not generate resume");
     } finally {
       setIsGenerating(false);
@@ -3076,7 +3121,6 @@ export function StudySearchPage() {
   const [document, setDocument] = useState<StudyDocument | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [remainingDoubts, setRemainingDoubts] = useState<number>(10);
 
   // Premium & Razorpay State
   const [isRazorpayModalOpen, setIsRazorpayModalOpen] = useState(false);
@@ -3086,10 +3130,14 @@ export function StudySearchPage() {
     resumeGenerationsUsed: 0,
     hasUnlockedTenQuestions: false,
     hasUnlockedResume: false,
-    maxTenQuestionTrials: 5,
-    maxResumeGenerations: 2,
+    hasUnlockedDoubts: false,
+    hasUnlockedPdf: false,
+    doubtsUsed: 0,
+    pdfGenerationsUsed: 0,
   });
 
+  const remainingDoubts = premiumStatus.hasUnlockedDoubts ? Infinity : Math.max(0, AI_TOOLS.doubts.limit - premiumStatus.doubtsUsed);
+  const remainingPdf = premiumStatus.hasUnlockedPdf ? Infinity : Math.max(0, AI_TOOLS.pdf.limit - premiumStatus.pdfGenerationsUsed);
   const fetchPremiumStatus = async () => {
     try {
       const data = await apiFetch<typeof premiumStatus>("/api/user/premium-status");
@@ -3097,7 +3145,7 @@ export function StudySearchPage() {
         setPremiumStatus(data);
       }
     } catch {
-      // ignore silenlty
+      toast.error("Could not load your AI usage. Please refresh before buying a plan.");
     }
   };
 
@@ -3106,6 +3154,7 @@ export function StudySearchPage() {
   }, []);
 
   const openUpgradeModal = (plan: PlanId = "combo") => {
+    void fetchPremiumStatus();
     setRazorpayInitialPlan(plan);
     setIsRazorpayModalOpen(true);
   };
@@ -3115,6 +3164,8 @@ export function StudySearchPage() {
   const [generatingQuiz, setGeneratingQuiz] = useState(false);
   const [asking, setAsking] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [pdfFormat, setPdfFormat] = useState<PdfFormat>("auto");
+  const [generated, setGenerated] = useState<{ text: string; format: PdfFormat } | null>(null);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [isPdfBlobHtml, setIsPdfBlobHtml] = useState(false);
   const [showIntroSplash, setShowIntroSplash] = useState(true);
@@ -3127,6 +3178,7 @@ export function StudySearchPage() {
   }, []);
 
   const handlePortalDragEnter = (e: React.DragEvent) => {
+    if (!usesPdfUpload(activeTool)) return;
     e.preventDefault();
     e.stopPropagation();
     portalDragCounter.current += 1;
@@ -3136,12 +3188,14 @@ export function StudySearchPage() {
   };
 
   const handlePortalDragOver = (e: React.DragEvent) => {
+    if (!usesPdfUpload(activeTool)) return;
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = "copy";
   };
 
   const handlePortalDragLeave = (e: React.DragEvent) => {
+    if (!usesPdfUpload(activeTool)) return;
     e.preventDefault();
     e.stopPropagation();
     portalDragCounter.current -= 1;
@@ -3152,6 +3206,7 @@ export function StudySearchPage() {
   };
 
   const handlePortalDrop = (e: React.DragEvent) => {
+    if (!usesPdfUpload(activeTool)) return;
     e.preventDefault();
     e.stopPropagation();
     portalDragCounter.current = 0;
@@ -3203,7 +3258,6 @@ export function StudySearchPage() {
         );
       }
       setDocument(data.document);
-      setRemainingDoubts(10);
       toast.success(
         data.document?.extractionSource === "gemini-ocr"
           ? "PDF indexed with OCR. Select a feature below to begin!"
@@ -3226,9 +3280,9 @@ export function StudySearchPage() {
     if (
       quizCount === 10 &&
       !premiumStatus.hasUnlockedTenQuestions &&
-      premiumStatus.tenQuestionTrialsUsed >= 5
+      premiumStatus.tenQuestionTrialsUsed >= AI_TOOLS.exam_10q.limit
     ) {
-      toast.error("Free 10-Question trial limit reached (5/5). Upgrade for lifetime access!");
+      toast.error("Free 10-Question trial limit reached (4/4). Upgrade for lifetime access!");
       openUpgradeModal("exam_10q");
       return;
     }
@@ -3246,6 +3300,7 @@ export function StudySearchPage() {
       toast.success(`${result.quiz.questions.length} quiz questions generated`);
       void fetchPremiumStatus();
     } catch (error) {
+      if (error instanceof ApiError && error.status === 403) { void fetchPremiumStatus(); return openUpgradeModal("exam_10q"); }
       handleError(error, "Could not generate quiz");
     } finally {
       setGeneratingQuiz(false);
@@ -3267,12 +3322,12 @@ export function StudySearchPage() {
         answer: string;
         found: boolean;
         sources: Array<{ pageNumber: number; score: number }>;
-        remainingDoubts: number;
+        remainingDoubts?: number | null;
       }>(`/api/study-search/documents/${document.id}/doubt`, {
         method: "POST",
         body: JSON.stringify({ question }),
       });
-      setRemainingDoubts(result.remainingDoubts);
+      void fetchPremiumStatus();
       setMessages((current) => [
         ...current,
         {
@@ -3284,6 +3339,7 @@ export function StudySearchPage() {
         },
       ]);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 403) { void fetchPremiumStatus(); return openUpgradeModal("doubts"); }
       handleError(error, "Could not answer doubt");
     } finally {
       setAsking(false);
@@ -3292,9 +3348,11 @@ export function StudySearchPage() {
 
   const generatePdf = async (
     text: string,
-    formatTag?: "english" | "hindi" | "maths" | "summary" | "code"
+    formatTag?: Exclude<PdfFormat, "auto">
   ) => {
+    if (!remainingPdf) return openUpgradeModal("pdf");
     setGeneratingPdf(true);
+    setGenerated(null);
     if (pdfBlobUrl) {
       URL.revokeObjectURL(pdfBlobUrl);
       setPdfBlobUrl(null);
@@ -3309,6 +3367,10 @@ export function StudySearchPage() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
+        if (response.status === 403) {
+          void fetchPremiumStatus();
+          return openUpgradeModal("pdf");
+        }
         throw new Error(
           typeof data.error === "string" ? data.error : "Could not create PDF"
         );
@@ -3321,6 +3383,8 @@ export function StudySearchPage() {
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       setPdfBlobUrl(url);
+      void fetchPremiumStatus();
+      setGenerated({ text, format: formatTag ?? "auto" });
 
       if (isHtml) {
         toast.success("Document ready! Click 'Save as PDF' or 'Download' to save.");
@@ -3372,73 +3436,85 @@ export function StudySearchPage() {
           )}
         </AnimatePresence>
 
-        {/* Ambient Mesh Backdrop Glow */}
-        <div className="pointer-events-none absolute -top-12 left-1/2 -z-10 h-72 w-full max-w-4xl -translate-x-1/2 rounded-full bg-gradient-to-r from-cyan-400/25 via-indigo-400/20 to-purple-400/25 dark:from-cyan-500/15 dark:via-indigo-500/15 dark:to-purple-500/15 blur-3xl opacity-80 dark:opacity-70" />
-
         {viewMode === "hub" ? (
           /* MAIN SPARKS AI HUB VIEW */
           <StaggerContainer delay={0.05} className="space-y-5 animate-in fade-in duration-300">
             {/* Header Card */}
             <StaggerItem>
-              <div className="dashboard-surface flex flex-col gap-4 p-5 sm:p-6 rounded-2xl shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-cyan-500/10 px-3.5 py-1 text-xs font-bold text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 shadow-sm shadow-cyan-500/10 mb-1">
-                      <Sparkles className="h-3.5 w-3.5 animate-pulse text-cyan-500" />
-                      <span>Sparks AI Workspace Hub</span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-                      Launch AI tools to generate quizzes, ask grounded doubts, format notes into PDFs, or build an ATS resume.
-                    </p>
+              <div className="dashboard-surface rounded-2xl border border-border/60 p-4 sm:p-6">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="flex min-w-0 items-center gap-2.5 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+                      <span className="hidden size-8 shrink-0 items-center justify-center min-[420px]:flex rounded-lg border border-indigo-500/25 bg-indigo-500/10">
+                        <Sparkles className="size-4" strokeWidth={1.6} stroke="url(#workspace-hub-icon-gradient)">
+                          <defs>
+                            <linearGradient id="workspace-hub-icon-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                              <stop offset="0%" stopColor="#38bdf8" />
+                              <stop offset="100%" stopColor="#a855f7" />
+                            </linearGradient>
+                          </defs>
+                        </Sparkles>
+                      </span>
+                      <span className="bg-gradient-to-r from-sky-600 via-indigo-500 to-purple-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-indigo-400 dark:to-purple-400">
+                        Sparks AI Workspace Hub
+                      </span>
+                    </h2>
+                    <WorkspaceUpgrade
+                      unlimited={ownsPlan(premiumStatus, "combo")}
+                      onUpgrade={() => openUpgradeModal("combo")}
+                    />
                   </div>
+                  <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                    Launch AI tools to generate quizzes, ask grounded doubts, format notes into PDFs, or build an ATS resume.
+                  </p>
                 </div>
 
                 {/* Stat Widgets */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-border/40">
-                  <div className="flex items-center gap-3 rounded-xl bg-background/50 p-3 border border-border/50">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-500">
-                      <FileText className="h-4 w-4" />
+                <div className="mt-5 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-4">
+                  <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/40 px-3 py-3.5">
+                    <div className="dashboard-icon-tile text-sky-500 dark:text-sky-400">
+                      <FileText className="size-4" strokeWidth={1.6} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Indexed Document</p>
-                      <p className="text-xs font-bold truncate text-foreground">
+                      <p className="truncate text-sm font-medium text-foreground">
                         {document ? document.fileName : "No PDF Uploaded"}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-xl bg-background/50 p-3 border border-border/50">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-500">
-                      <BrainCircuit className="h-4 w-4" />
+                  <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/40 px-3 py-3.5">
+                    <div className="dashboard-icon-tile text-indigo-500 dark:text-indigo-400">
+                      <BrainCircuit className="size-4" strokeWidth={1.6} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Exam Quiz</p>
-                      <p className="text-xs font-bold text-foreground">
+                      <p className="text-sm font-medium text-foreground">
                         {questions.length > 0 ? `${questions.length} MCQs Generated` : "Ready (5 or 10 Qs)"}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-xl bg-background/50 p-3 border border-border/50">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-500/10 text-purple-500">
-                      <HelpCircle className="h-4 w-4" />
+                  <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/40 px-3 py-3.5">
+                    <div className="dashboard-icon-tile text-purple-500 dark:text-purple-400">
+                      <HelpCircle className="size-4" strokeWidth={1.6} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Daily Doubts</p>
-                      <p className="text-xs font-bold text-foreground">
-                        {remainingDoubts} / 10 Left
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Ask Doubts</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {premiumStatus.hasUnlockedDoubts ? "Unlimited" : remainingDoubts + " / 10 free left"}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-xl bg-background/50 p-3 border border-border/50">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500">
-                      <Download className="h-4 w-4" />
+                  <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/40 px-3 py-3.5">
+                    <div className="dashboard-icon-tile text-emerald-600 dark:text-emerald-400">
+                      <Download className="size-4" strokeWidth={1.6} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">PDF Exporter</p>
-                      <p className="text-xs font-bold text-foreground">
-                        15,000 Chars Limit
+                      <p className="text-sm font-medium text-foreground">
+                        {premiumStatus.hasUnlockedPdf ? "Unlimited" : remainingPdf + " / 5 free left"}
                       </p>
                     </div>
                   </div>
@@ -3459,13 +3535,12 @@ export function StudySearchPage() {
                   {/* Card 1: Exam Mode */}
                   <div
                     onClick={() => handleOpenTool("quiz")}
-                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-cyan-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-400 hover:shadow-2xl hover:shadow-cyan-500/20 flex flex-col justify-between"
+                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-cyan-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-400 flex flex-col justify-between"
                   >
-                    <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-cyan-500/10 blur-2xl group-hover:bg-cyan-500/20 transition-all" />
 
                     <div className="space-y-4 relative z-10">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 to-indigo-600 text-white shadow-lg shadow-cyan-500/25">
-                        <BrainCircuit className="h-6 w-6" />
+                      <div className="dashboard-icon-tile text-cyan-500 dark:text-cyan-400">
+                        <LauncherIcon name="quiz" className="h-5 w-5" />
                       </div>
 
                       <div>
@@ -3486,7 +3561,7 @@ export function StudySearchPage() {
                           e.stopPropagation();
                           handleOpenTool("quiz");
                         }}
-                        className="w-full rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-xs font-bold text-white shadow-md transition-all group-hover:brightness-110"
+                        className="flex h-9 w-full items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/5 px-3 text-center text-xs font-medium text-cyan-700 transition-colors hover:bg-cyan-500/15 dark:text-cyan-300"
                       >
                         Launch Exam Mode →
                       </Button>
@@ -3496,13 +3571,12 @@ export function StudySearchPage() {
                   {/* Card 2: Ask Doubts (Gemini UI) */}
                   <div
                     onClick={() => handleOpenTool("doubt")}
-                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-violet-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-400 hover:shadow-2xl hover:shadow-violet-500/20 flex flex-col justify-between"
+                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-violet-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-400 flex flex-col justify-between"
                   >
-                    <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-violet-500/10 blur-2xl group-hover:bg-violet-500/20 transition-all" />
 
                     <div className="space-y-4 relative z-10">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-500/25">
-                        <Sparkles className="h-6 w-6" />
+                      <div className="dashboard-icon-tile text-violet-500 dark:text-violet-400">
+                        <LauncherIcon name="doubt" className="h-5 w-5" />
                       </div>
 
                       <div>
@@ -3523,7 +3597,7 @@ export function StudySearchPage() {
                           e.stopPropagation();
                           handleOpenTool("doubt");
                         }}
-                        className="w-full rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs font-bold text-white shadow-md transition-all group-hover:brightness-110"
+                        className="flex h-9 w-full items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/5 px-3 text-center text-xs font-medium text-violet-700 transition-colors hover:bg-violet-500/15 dark:text-violet-300"
                       >
                         Launch Ask Doubts →
                       </Button>
@@ -3533,13 +3607,12 @@ export function StudySearchPage() {
                   {/* Card 3: Text to PDF Studio */}
                   <div
                     onClick={() => handleOpenTool("textToPdf")}
-                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-emerald-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-2xl hover:shadow-emerald-500/20 flex flex-col justify-between"
+                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-emerald-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400 flex flex-col justify-between"
                   >
-                    <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-emerald-500/10 blur-2xl group-hover:bg-emerald-500/20 transition-all" />
 
                     <div className="space-y-4 relative z-10">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25">
-                        <FileText className="h-6 w-6" />
+                      <div className="dashboard-icon-tile text-emerald-500 dark:text-emerald-400">
+                        <LauncherIcon name="text" className="h-5 w-5" />
                       </div>
 
                       <div>
@@ -3560,7 +3633,7 @@ export function StudySearchPage() {
                           e.stopPropagation();
                           handleOpenTool("textToPdf");
                         }}
-                        className="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-xs font-bold text-white shadow-md transition-all group-hover:brightness-110"
+                        className="flex h-9 w-full items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 text-center text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/15 dark:text-emerald-300"
                       >
                         Launch Text to PDF →
                       </Button>
@@ -3570,13 +3643,12 @@ export function StudySearchPage() {
                   {/* Card 4: AI Resume Maker */}
                   <div
                     onClick={() => handleOpenTool("resume")}
-                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-amber-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-amber-400 hover:shadow-2xl hover:shadow-amber-500/20 flex flex-col justify-between"
+                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-amber-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-amber-400 flex flex-col justify-between"
                   >
-                    <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-amber-500/10 blur-2xl group-hover:bg-amber-500/20 transition-all" />
 
                     <div className="space-y-4 relative z-10">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-600 text-white shadow-lg shadow-amber-500/25">
-                        <FileText className="h-6 w-6" />
+                      <div className="dashboard-icon-tile text-amber-500 dark:text-amber-400">
+                        <LauncherIcon name="resume" className="h-5 w-5" />
                       </div>
 
                       <div>
@@ -3597,12 +3669,200 @@ export function StudySearchPage() {
                           e.stopPropagation();
                           handleOpenTool("resume");
                         }}
-                        className="w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-xs font-bold text-white shadow-md transition-all group-hover:brightness-110"
+                        className="flex h-9 w-full items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 text-center text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-300"
                       >
                         Launch Resume Maker →
                       </Button>
                     </div>
                   </div>
+                </div>
+              </div>
+            </StaggerItem>
+
+            {/* More Tools */}
+            <StaggerItem>
+              <div className="space-y-3 pt-4">
+                <h2 className="text-sm font-extrabold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <Rocket className="h-4 w-4 text-cyan-400" />
+                  More Tools
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                  {/* More Tool #1: Image to PDF & Format Converter */}
+                  <div
+                    onClick={() => handleOpenTool("imageConverter")}
+                    className="group relative cursor-pointer overflow-hidden rounded-3xl border border-sky-500/30 bg-background/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-sky-400 flex flex-col justify-between"
+                  >
+
+                    <div className="space-y-4 relative z-10">
+                      <div className="dashboard-icon-tile text-sky-500 dark:text-sky-400">
+                        <LauncherIcon name="image" className="h-5 w-5" />
+                      </div>
+
+                      <div>
+                        <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider">
+                          Tool #1 • 100% Client-Side
+                        </span>
+                        <h3 className="text-lg font-bold text-foreground group-hover:text-sky-400 transition-colors">
+                          Image to PDF &amp; Converter
+                        </h3>
+                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">
+                          Convert JPG, PNG, and WEBP locally with live preview or combine multiple photos into a PDF.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-6 relative z-10">
+                      <Button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenTool("imageConverter");
+                        }}
+                        className="flex h-9 w-full items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 text-center text-xs font-medium text-sky-700 transition-colors hover:bg-sky-500/15 dark:text-sky-300"
+                      >
+                        Launch Image Converter →
+                      </Button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTool("imageCompressor")}
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-teal-500/30 bg-background/80 p-6 text-left backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-teal-400"
+                  >
+                    <span className="relative flex flex-col items-start">
+                      <span className="mb-4 dashboard-icon-tile text-teal-500 dark:text-teal-400">
+                        <LauncherIcon name="compress" className="h-5 w-5" />
+                      </span>
+                      <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider">
+                        Tool #2 • 100% Client-Side
+                      </span>
+                      <span className="text-lg font-bold text-foreground group-hover:text-teal-400">
+                        Image Compressor
+                      </span>
+                      <span className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                        Fit a JPG, PNG, or WEBP under your KB limit. Compare the results and download a JPG or WEBP.
+                      </span>
+                    </span>
+                    <span className="dashboard-action mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-teal-500/30 bg-teal-500/5 px-3 text-center text-xs font-medium text-teal-700 transition-colors hover:bg-teal-500/15 dark:text-teal-300">
+                      Launch Image Compressor →
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTool("passportPhoto")}
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-violet-500/30 bg-background/80 p-6 text-left backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-400"
+                  >
+                    <span className="relative flex flex-col items-start">
+                      <span className="mb-4 dashboard-icon-tile text-violet-500 dark:text-violet-400">
+                        <LauncherIcon name="passport" className="h-5 w-5" />
+                      </span>
+                      <span className="text-[10px] font-bold text-violet-400 uppercase tracking-wider">
+                        Tool #3 • 100% Client-Side
+                      </span>
+                      <span className="text-lg font-bold text-foreground group-hover:text-violet-400">
+                        Free Passport Photo Maker
+                      </span>
+                      <span className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                        Crop photos for Indian passports, PAN cards and exam forms. Print a 4×6 or A4 sheet.
+                      </span>
+                    </span>
+                    <span className="dashboard-action mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/5 px-3 text-center text-xs font-medium text-violet-700 transition-colors hover:bg-violet-500/15 dark:text-violet-300">
+                      Launch Photo Maker →
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTool("qrGenerator")}
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-indigo-500/30 bg-background/80 p-6 text-left backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-400"
+                  >
+                    <span className="relative flex flex-col items-start">
+                      <span className="mb-4 dashboard-icon-tile text-indigo-500 dark:text-indigo-400">
+                        <LauncherIcon name="qr" className="h-5 w-5" />
+                      </span>
+                      <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
+                        Tool #4 • 100% Client-Side
+                      </span>
+                      <span className="text-lg font-bold text-foreground group-hover:text-indigo-400">
+                        Free QR Code Generator
+                      </span>
+                      <span className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                        Create QR codes for UPI, links, text and WhatsApp. Download PNG or SVG, or print a UPI card.
+                      </span>
+                    </span>
+                    <span className="dashboard-action mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/5 px-3 text-center text-xs font-medium text-indigo-700 transition-colors hover:bg-indigo-500/15 dark:text-indigo-300">
+                      Launch QR Generator →
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTool("examResizer")}
+                    className="group flex flex-col justify-between rounded-3xl border border-amber-500/30 bg-background/80 p-6 text-left backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-amber-400"
+                  >
+                    <span className="flex flex-col items-start">
+                      <span className="mb-4 dashboard-icon-tile text-orange-500 dark:text-orange-400">
+                        <LauncherIcon name="exam" className="h-5 w-5" />
+                      </span>
+                      <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+                        Tool #5 • 100% Client-Side
+                      </span>
+                      <span className="text-lg font-bold text-foreground group-hover:text-amber-400">
+                        Exam Form Photo &amp; Signature Resizer
+                      </span>
+                      <span className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                        Resize photos and signatures for SSC, UPSC, JEE Main, NEET UG or custom application limits.
+                      </span>
+                    </span>
+                    <span className="dashboard-action mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-orange-500/30 bg-orange-500/5 px-3 text-center text-xs font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300">
+                      Launch Exam Resizer →
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTool("browserPdf")}
+                    className="group flex flex-col justify-between rounded-3xl border border-rose-500/30 bg-background/80 p-6 text-left backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-rose-400"
+                  >
+                    <span className="flex flex-col items-start">
+                      <span className="mb-4 dashboard-icon-tile text-rose-500 dark:text-rose-400">
+                        <LauncherIcon name="notes" className="h-5 w-5" />
+                      </span>
+                      <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">
+                        Tool #6 • 100% Client-Side
+                      </span>
+                      <span className="text-lg font-bold text-foreground group-hover:text-rose-500">
+                        Text to PDF
+                      </span>
+                      <span className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                        Format notes with Markdown, Hindi, equations and code. Preview the A4 layout and save as PDF.
+                      </span>
+                    </span>
+                    <span className="dashboard-action mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/5 px-3 text-center text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/15 dark:text-rose-300">
+                      Launch Text to PDF →
+                    </span>
+                  </button>
+                  {moreTools.map((id, index) => {
+                    const pdf = id === "pdfKit";
+                    return (
+                      <button key={id} type="button" onClick={() => handleOpenTool(id)}
+                        className={cn("group flex flex-col justify-between rounded-3xl border bg-background/80 p-6 text-left transition hover:-translate-y-1",
+                          pdf ? "border-red-500/30 hover:border-red-400" : "border-blue-500/30 hover:border-blue-400")}>
+                        <span className="flex flex-col items-start">
+                          <span className={cn("mb-4 dashboard-icon-tile", pdf ? "text-red-500 dark:text-red-400" : "text-blue-500 dark:text-blue-400")}><LauncherIcon name={pdf ? "pdf" : "grades"} className="size-5" /></span>
+                          <span className={cn("text-[10px] font-bold uppercase tracking-wider", pdf ? "text-red-400" : "text-blue-400")}>Tool #{7 + index} • 100% Client-Side</span>
+                          <span className="text-lg font-bold text-foreground">{toolLinks[id].name}</span>
+                          <span className="mt-1 text-xs leading-relaxed text-muted-foreground">{pdf ? "Merge, split, reorder and rotate pages or export them as JPG and PNG." : "Track semester grades, convert CGPA to a percentage and plan marks and attendance."}</span>
+                        </span>
+                        <span className={cn("dashboard-action mt-6 flex h-9 w-full items-center justify-center rounded-lg border px-3 text-center text-xs font-medium transition-colors", pdf ? "border-red-500/30 bg-red-500/5 text-red-700 group-hover:bg-red-500/15 dark:text-red-300" : "border-blue-500/30 bg-blue-500/5 text-blue-700 group-hover:bg-blue-500/15 dark:text-blue-300")}>
+                          Launch {pdf ? "PDF Toolkit" : "Calculator"} →
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </StaggerItem>
@@ -3616,7 +3876,7 @@ export function StudySearchPage() {
                 onDragOver={handlePortalDragOver}
                 onDragLeave={handlePortalDragLeave}
                 onDrop={handlePortalDrop}
-                className="fixed inset-0 z-[9999] h-screen w-screen overflow-y-auto bg-slate-950 text-slate-100 p-3.5 sm:p-6 flex flex-col justify-between animate-in fade-in zoom-in-95 duration-200"
+                className="study-tool-overlay fixed inset-0 z-[9999] h-screen w-screen overflow-y-auto bg-slate-950 text-slate-100 p-3.5 sm:p-6 flex flex-col justify-between animate-in fade-in zoom-in-95 duration-200"
               >
                 {isPortalDragging && (
                   <div className="absolute inset-3 z-50 pointer-events-none rounded-3xl border-2 border-dashed border-cyan-400/80 bg-cyan-500/5 backdrop-blur-[2px] flex items-center justify-center animate-in fade-in duration-150">
@@ -3630,7 +3890,9 @@ export function StudySearchPage() {
                 <div
                   className={cn(
                     "mx-auto flex w-full max-w-7xl flex-1 flex-col items-center space-y-4",
-                    activeTool === "resume" ? "h-auto min-h-full" : "h-full"
+                    !usesPdfUpload(activeTool)
+                      ? "h-auto min-h-full"
+                      : "h-full"
                   )}
                 >
                   <SubPageHeader
@@ -3690,14 +3952,28 @@ export function StudySearchPage() {
                   <div
                     className={cn(
                       "flex flex-1 flex-col items-center justify-between min-h-0 w-full",
-                      activeTool === "resume" ? "h-auto overflow-visible" : "h-full overflow-hidden"
+                      !usesPdfUpload(activeTool)
+                        ? "h-auto overflow-visible"
+                        : "h-full overflow-hidden"
                     )}
                   >
+                    {(activeTool === "doubt" || activeTool === "textToPdf") && (
+                      <div className="flex shrink-0 items-center justify-center gap-3 py-2 text-xs text-orange-400">
+                        {(activeTool === "doubt" ? remainingDoubts : remainingPdf) === Infinity
+                          ? "Unlimited access"
+                          : <>
+                              {activeTool === "doubt" ? remainingDoubts + " free questions left" : remainingPdf + " free PDF generations left"}
+                              <button type="button" className="font-semibold text-orange-400 underline underline-offset-4 hover:text-orange-300"
+                                onClick={() => openUpgradeModal(activeTool === "doubt" ? "doubts" : "pdf")}>Unlock for ₹19</button>
+                            </>}
+                      </div>
+                    )}
                     {activeTool === "quiz" ? (
                       <QuizPanel
                         document={document}
                         questions={questions}
-                        busy={generatingQuiz || uploading}
+                        generating={generatingQuiz}
+                        uploading={uploading}
                         quizCount={quizCount}
                         onCountChange={setQuizCount}
                         onGenerate={generateQuiz}
@@ -3712,21 +3988,41 @@ export function StudySearchPage() {
                         onAsk={askDoubt}
                         onUpload={uploadPdf}
                       />
+                    ) : activeTool === "pdfKit" ? (
+                      <PdfToolkit embedded />
+                    ) : activeTool === "grades" ? (
+                      <GradeCalculator embedded />
+                    ) : activeTool === "browserPdf" ? (
+                      <div className="dark w-full min-w-0">
+                        <BrowserPdfEditor embedded />
+                      </div>
                     ) : activeTool === "textToPdf" ? (
                       <TextToPdfPanel
                         busy={generatingPdf}
-                        pdfReady={Boolean(pdfBlobUrl)}
+                        format={pdfFormat}
+                        onFormatChange={setPdfFormat}
+                        generated={generated}
                         onGenerate={generatePdf}
                         onSaveAsPdf={saveAsPdf}
                         onDownload={downloadPdf}
                       />
-                    ) : (
+                    ) : activeTool === "resume" ? (
                       <ResumeMakerPanel
                         hasUnlockedResume={premiumStatus.hasUnlockedResume}
                         resumeGenerationsUsed={premiumStatus.resumeGenerationsUsed}
                         onOpenUpgrade={openUpgradeModal}
                         onGenerationSuccess={() => void fetchPremiumStatus()}
                       />
+                    ) : activeTool === "examResizer" ? (
+                      <ExamResizerStudio />
+                    ) : activeTool === "qrGenerator" ? (
+                      <QrGeneratorStudio />
+                    ) : activeTool === "passportPhoto" ? (
+                      <PassportPhotoStudio />
+                    ) : activeTool === "imageCompressor" ? (
+                      <ImageCompressorStudio className="dark" />
+                    ) : (
+                      <ImageConverterStudio className="dark" />
                     )}
                   </div>
                 </div>
@@ -3737,10 +4033,11 @@ export function StudySearchPage() {
         )}
 
         <RazorpayModal
+          status={premiumStatus}
           isOpen={isRazorpayModalOpen}
           initialPlan={razorpayInitialPlan}
           onClose={() => setIsRazorpayModalOpen(false)}
-          onSuccess={(planId) => {
+          onSuccess={() => {
             void fetchPremiumStatus();
           }}
         />
@@ -3750,4 +4047,3 @@ export function StudySearchPage() {
 }
 
 export default StudySearchPage;
-

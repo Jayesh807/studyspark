@@ -1,35 +1,12 @@
-import type { Metadata } from "next";
+import GradeCalculator from "@/components/tools/cgpa-calculator";
+import { toolMetadata } from "../public-tool";
 import Link from "next/link";
 import Script from "next/script";
 import { Navbar } from "@/components/landing/navbar";
 import { Footer } from "@/components/landing/footer";
 import { CgpaCalculatorClient } from "./client";
 
-export const metadata: Metadata = {
-  title: "CGPA Calculator Online — Free Cumulative Grade Point Average Tool",
-  description:
-    "Calculate your Cumulative Grade Point Average (CGPA) and GPA quickly with StudySpark's free online CGPA calculator. Convert grades, track semester progress, and estimate required scores.",
-  keywords: [
-    "cgpa calculator",
-    "gpa calculator",
-    "calculate cgpa online",
-    "cumulative grade point average",
-    "college gpa calculator",
-    "university grade calculator",
-    "cgpa to percentage converter",
-    "semester gpa calculator",
-  ],
-  alternates: {
-    canonical: "/tools/cgpa-calculator",
-  },
-  openGraph: {
-    title: "CGPA Calculator Online — Free Grade Calculator for Students",
-    description:
-      "Free interactive CGPA & GPA calculator with course credits, grading scales, step-by-step formulas, and grade planning tips.",
-    url: "/tools/cgpa-calculator",
-    type: "website",
-  },
-};
+export const metadata = toolMetadata("grades");
 
 const FAQS = [
   {
@@ -50,7 +27,7 @@ const FAQS = [
   {
     question: "Can I estimate what grade I need in upcoming semesters to reach my target CGPA?",
     answer:
-      "Yes! By multiplying your desired target CGPA by total total degree credits, subtracting your current earned total points, and dividing by remaining credits, you can easily calculate the average GPA you must achieve in remaining semesters.",
+      "Yes! By multiplying your desired target CGPA by total degree credits, subtracting your current earned total points, and dividing by remaining credits, you can easily calculate the average GPA you must achieve in remaining semesters.",
   },
 ];
 
@@ -114,17 +91,21 @@ export default function CgpaCalculatorPage() {
               Free Student Tool
             </span>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl text-balance">
-              Free Online <span className="text-gradient">CGPA & GPA Calculator</span>
+              Free Online <span className="text-gradient">CGPA & SGPA Calculator</span>
             </h1>
             <p className="mt-4 max-w-2xl mx-auto text-base text-muted-foreground leading-relaxed sm:text-lg">
-              Calculate your cumulative grade point average, semester GPA, and credit weightings instantly. Designed for high school, college, and university students.
+              Calculate credit-weighted grades, convert your CGPA to a percentage, plan exam marks and check attendance.
             </p>
           </div>
 
           {/* Interactive Calculator Component */}
-          <div className="mb-16">
-            <CgpaCalculatorClient />
+          <div className="mb-6 rounded-3xl bg-slate-950 p-3 sm:p-6">
+            <GradeCalculator embedded />
           </div>
+          <details className="mb-16">
+            <summary className="cursor-pointer py-4 font-semibold">Classic GPA calculator with letter grades</summary>
+            <CgpaCalculatorClient />
+          </details>
 
           {/* Long-form Educational Article Content (AdSense & SEO) */}
           <article className="prose prose-neutral max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-a:text-violet-600 dark:prose-a:text-violet-400">

@@ -750,14 +750,14 @@ export function Topbar({ onOpenPalette }: { onOpenPalette?: () => void }) {
                     {user.avatar && (
                       <AvatarImage src={user.avatar} alt={user.username} className="object-cover" />
                     )}
-                    <AvatarFallback className="bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white text-xs font-semibold rounded-lg">
+                    <AvatarFallback className="bg-violet-600 text-white text-xs font-semibold rounded-lg">
                       {user.username.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   {/* Online indicator dot */}
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-background z-10" />
                 </div>
-                <span className="hidden text-sm font-medium sm:block max-w-[120px] truncate">
+                <span className="hidden max-w-[120px] truncate text-sm font-medium text-slate-900 dark:text-slate-100 sm:block">
                   {user.username}
                 </span>
               </button>

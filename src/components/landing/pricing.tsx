@@ -6,69 +6,24 @@ import { ArrowRight, Check, Crown, Sparkles, Zap, ShieldCheck } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "./section-heading";
 
+import { RAZORPAY_PLANS, planIds, toolIds } from "@/lib/payments/razorpay-plans";
+
 const FREE_FEATURES = [
   "Core task & subject manager",
   "Focus timer & study analytics",
   "Unlimited 5-Question AI exams",
-  "5 Free 10-Question trial tests",
-  "Sparks AI Assistant (Ask Doubts)",
-  "Text to PDF Studio",
+  "4 Free 10-Question trial tests",
+  "10 free Ask Doubts questions",
+  "5 free AI PDF Studio generations",
   "2 Free AI Resume generations",
 ];
 
-const PREMIUM_PLANS = [
-  {
-    id: "exam_10q",
-    title: "10-Q Exam Mode Pass",
-    subtitle: "Unlimited grounded 10-question practice exams with instant evaluation",
-    originalPrice: "₹49",
-    discountPrice: "₹19",
-    period: "lifetime",
-    popular: false,
-    badge: "60% OFF",
-    features: [
-      "Unlimited 10-Question grounded exam papers",
-      "PDF upload & full chunk indexing",
-      "Instant answer evaluation & scoring",
-      "Printable & downloadable Exam PDFs",
-      "Lifetime unlimited access — No subscriptions",
-    ],
-  },
-  {
-    id: "combo",
-    title: "All-Access AI Combo",
-    subtitle: "Unlocks BOTH 10-Question Exam Simulator + AI Resume Builder",
-    originalPrice: "₹98",
-    discountPrice: "₹29",
-    period: "lifetime",
-    popular: true,
-    badge: "70% OFF • BEST VALUE",
-    features: [
-      "Lifetime Unlimited 10-Question AI Exams",
-      "Lifetime Unlimited AI Resume Builder",
-      "ATS-Optimized recruiter bullet points",
-      "Print & Download high-res PDF exports",
-      "Priority AI processing & zero monthly fees",
-    ],
-  },
-  {
-    id: "resume",
-    title: "AI Resume Builder Pass",
-    subtitle: "Turn raw experience into honest, recruiter-ready ATS resumes",
-    originalPrice: "₹49",
-    discountPrice: "₹19",
-    period: "lifetime",
-    popular: false,
-    badge: "60% OFF",
-    features: [
-      "Unlimited AI Resume generations & exports",
-      "Honest ATS bullet point optimization",
-      "Live editable split-screen preview",
-      "Download PDF & native printing support",
-      "Lifetime unlimited access — One-time pay",
-    ],
-  },
-];
+const PREMIUM_PLANS = planIds.map(id => ({
+  id, title: RAZORPAY_PLANS[id].name, subtitle: RAZORPAY_PLANS[id].description,
+  discountPrice: "₹" + RAZORPAY_PLANS[id].amountPaise / 100,
+  period: "once", popular: id === "combo", badge: id === "combo" ? "Save ₹17" : "Lifetime access",
+  features: id === "combo" ? toolIds.map(key => RAZORPAY_PLANS[key].name) : ["Unlimited use", "No monthly fees"],
+}));
 
 export function Pricing() {
   return (
@@ -86,7 +41,7 @@ export function Pricing() {
         />
 
         {/* Pricing Cards Grid */}
-        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {PREMIUM_PLANS.map((plan) => (
             <motion.div
               key={plan.id}
@@ -120,15 +75,12 @@ export function Pricing() {
 
               {/* Title & Description */}
               <div className="mt-5 space-y-2">
-                <h3 className="text-2xl font-extrabold text-white">{plan.title}</h3>
+                <h3 className="text-2xl font-medium text-white">{plan.title}</h3>
                 <p className="text-xs leading-relaxed text-slate-400">{plan.subtitle}</p>
               </div>
 
               {/* Price Tag */}
               <div className="mt-6 flex items-baseline gap-2">
-                <span className="text-lg font-bold text-slate-400 line-through decoration-rose-500 decoration-2">
-                  {plan.originalPrice}
-                </span>
                 <span className="text-4xl font-extrabold text-white sm:text-5xl">{plan.discountPrice}</span>
                 <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
                   / {plan.period}
@@ -146,7 +98,7 @@ export function Pricing() {
                 }`}
               >
                 <Link href="/dashboard/study-search">
-                  <span>Unlock {plan.title.replace(" Pass", "")}</span>
+                  <span>View plans</span>
                   <ArrowRight className="h-4 w-4 ml-1.5" />
                 </Link>
               </Button>
@@ -174,8 +126,8 @@ export function Pricing() {
                 <Sparkles className="h-3.5 w-3.5" />
                 Always 100% Free Core Plan
               </div>
-              <h4 className="mt-2 text-xl font-bold text-white">Free Forever to Start</h4>
-              <p className="mt-1 text-xs text-slate-400">Includes core planning, infinite 5-Q exams, doubt solver, and free testing trial quotas.</p>
+              <h4 className="mt-2 text-xl font-medium text-white">Start studying for free</h4>
+              <p className="mt-1 text-xs text-slate-400">Includes unlimited 5-question exams and free trials for all four AI tools.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full md:w-auto text-xs text-slate-300">
               {FREE_FEATURES.map((feat) => (

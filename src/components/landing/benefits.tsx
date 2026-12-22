@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionIconStyle } from "./section-icon-style";
+
 import { m } from "framer-motion";
 import {
   Rocket,
@@ -93,18 +95,18 @@ export function Benefits() {
               >
                 <div className="relative flex flex-col gap-4">
                   <m.div
-                    whileHover={{ rotate: -6, scale: 1.05 }}
+                    
                     transition={{
                       type: "spring",
                       stiffness: 350,
                       damping: 15,
                     }}
-                    className={`flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br ${benefit.gradient} text-white shadow-lg`}
+                    className={`flex size-10 items-center justify-center rounded-xl border border-current/10 ${sectionIconStyle(benefit.gradient)}`}
                   >
-                    <benefit.icon className="size-6" strokeWidth={2.2} />
+                    <benefit.icon className="size-5" strokeWidth={1.6} />
                   </m.div>
                   <div>
-                    <h3 className="text-lg font-semibold tracking-tight">
+                    <h3 className="text-lg font-semibold tracking-[-0.035em]">
                       {benefit.title}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

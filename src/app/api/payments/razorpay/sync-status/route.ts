@@ -1,11 +1,11 @@
+import { settle } from "@/lib/payments/settle";
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
-  getRazorpayEntitlements,
+  purchasedAccess,
   isRazorpayPlanId,
-  RAZORPAY_PLANS,
   type RazorpayPlanId,
 } from "@/lib/payments/razorpay-plans";
 
@@ -33,70 +33,40 @@ export async function POST(req: NextRequest) {
     let newlyUnlocked = false;
     let unlockedPlan = "";
 
-    const applyEntitlements = async (planId: RazorpayPlanId) => {
-      const { unlockTenQuestions, unlockResume } = getRazorpayEntitlements(planId);
-      await db.profile.upsert({
-        where: { userId: user.id },
-        create: {
-          userId: user.id,
-          hasUnlockedTenQuestions: unlockTenQuestions,
-          hasUnlockedResume: unlockResume,
-        },
-        update: {
-          ...(unlockTenQuestions ? { hasUnlockedTenQuestions: true } : {}),
-          ...(unlockResume ? { hasUnlockedResume: true } : {}),
-        },
-      });
-      unlockedPlan = planId;
-      newlyUnlocked = true;
-    };
-
     // Recover from this user's own payment records only (never other customers' payments or the
     // payer-typed email). "paid" rows whose unlock write failed are re-applied; "created" rows are
     // checked against Razorpay for a captured payment that covers the plan price.
-    const paymentModel = (db as any).payment;
-    const userPayments: any[] = paymentModel
-      ? await paymentModel
-          .findMany({
-            where: { userId: user.id, status: { in: ["created", "paid"] } },
-            orderBy: { createdAt: "desc" },
-            take: 20,
-          })
-          .catch(() => [])
-      : [];
+    const userPayments = await db.payment.findMany({
+      where: { userId: user.id, status: { in: ["created", "paid"] } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
 
     for (const record of userPayments) {
       if (!isRazorpayPlanId(record.planId)) continue;
       const planId: RazorpayPlanId = record.planId;
 
       if (record.status === "paid") {
-        await applyEntitlements(planId);
+        const flags = purchasedAccess(planId, record.amount, record.currency);
+        await db.profile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...flags }, update: flags });
+        newlyUnlocked = true;
+        unlockedPlan = planId;
         continue;
       }
 
-      // Only real Razorpay orders (not payment-link placeholders) can be looked up
-      if (typeof record.razorpayOrderId !== "string" || !record.razorpayOrderId.startsWith("order_")) {
-        continue;
+      const id = record.razorpayOrderId;
+      if (id.startsWith("plink_")) {
+        const link = await razorpay.paymentLink.fetch(id).catch(() => null);
+        if (link?.status !== "paid" || !link.payments?.[0]?.payment_id) continue;
+        const receipt = await razorpay.payments.fetch(link.payments[0].payment_id);
+        if (!await settle(id, { ...receipt, order_id: id })) continue;
+      } else {
+        const payments = await razorpay.orders.fetchPayments(id).catch(() => null);
+        const captured = payments?.items?.find((p: {status: string}) => p.status === "captured");
+        if (!captured || !await settle(id, captured)) continue;
       }
-
-      const orderPayments = await razorpay.orders
-        .fetchPayments(record.razorpayOrderId)
-        .catch(() => null);
-      const captured = orderPayments?.items?.find(
-        (p: any) =>
-          p.status === "captured" &&
-          p.order_id === record.razorpayOrderId &&
-          Number(p.amount) >= RAZORPAY_PLANS[planId].amountPaise
-      );
-      if (!captured) continue;
-
-      await applyEntitlements(planId);
-      await paymentModel
-        .updateMany({
-          where: { razorpayOrderId: record.razorpayOrderId, userId: user.id },
-          data: { status: "paid", razorpayPaymentId: captured.id },
-        })
-        .catch(() => null);
+      newlyUnlocked = true;
+      unlockedPlan = planId;
     }
 
     // Return the fresh profile status
@@ -109,6 +79,8 @@ export async function POST(req: NextRequest) {
       synced: newlyUnlocked,
       planId: unlockedPlan,
       hasUnlockedTenQuestions: currentProfile?.hasUnlockedTenQuestions ?? false,
+      hasUnlockedPdf: !!currentProfile?.hasUnlockedPdf,
+      hasUnlockedDoubts: !!currentProfile?.hasUnlockedDoubts,
       hasUnlockedResume: currentProfile?.hasUnlockedResume ?? false,
     });
   } catch (error) {

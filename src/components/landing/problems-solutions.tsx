@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionIconStyle } from "./section-icon-style";
+
 import { m } from "framer-motion";
 import {
   AlertTriangle,
@@ -85,9 +87,9 @@ export function ProblemsSection() {
               <GlassCard className="group relative h-full overflow-hidden p-5 sm:p-6">
                 <div className="relative flex flex-col gap-3">
                   <div className="flex size-11 items-center justify-center rounded-2xl border border-rose-500/20 bg-rose-500/10 text-rose-500 dark:text-rose-400">
-                    <problem.icon className="size-5" strokeWidth={2.2} />
+                    <problem.icon className="size-5" strokeWidth={1.6} />
                   </div>
-                  <h3 className="text-lg font-semibold tracking-tight">
+                  <h3 className="text-lg font-semibold tracking-[-0.035em]">
                     {problem.title}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
@@ -192,21 +194,21 @@ export function SolutionsSection() {
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
                   <m.div
-                    whileHover={{ rotate: -6, scale: 1.05 }}
+                    
                     transition={{
                       type: "spring",
                       stiffness: 350,
                       damping: 15,
                     }}
-                    className={`flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${solution.gradient} text-white shadow-lg`}
+                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl border border-current/10 ${sectionIconStyle(solution.gradient)}`}
                   >
-                    <solution.icon className="size-6" strokeWidth={2.2} />
+                    <solution.icon className="size-5" strokeWidth={1.6} />
                   </m.div>
                   <div className="flex-1">
                     <span className="inline-block rounded-full bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
                       Solves: {solution.problem}
                     </span>
-                    <h3 className="mt-2 text-lg font-semibold tracking-tight">
+                    <h3 className="mt-2 text-lg font-semibold tracking-[-0.035em]">
                       {solution.title}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

@@ -17,7 +17,6 @@ import {
   AlarmClock,
   ArrowRight,
   BookOpen,
-  CalendarDays,
   CheckCheck,
   CheckCircle2,
   Circle,
@@ -251,33 +250,29 @@ function GreetingHeader({ username }: { username: string }) {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="relative overflow-hidden px-1 py-1 space-y-3 sm:space-y-4"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="!hidden md:!inline-flex dashboard-chip dashboard-theme-glow-chip dashboard-theme-glow-text mb-3">
+      <div>
+          <div className="!hidden md:!inline-flex dashboard-chip dashboard-theme-glow-chip dashboard-theme-glow-text mb-3" style={{ boxShadow: "none", filter: "none", textShadow: "none" }}>
             <Sparkles className="h-3.5 w-3.5" />
             <span>Welcome back to your dashboard</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+          <div className="flex items-baseline justify-between gap-4">
+          <h1 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl lg:text-4xl">
             {greeting},{" "}
-            <span className="text-gradient capitalize">{username}</span>
+            <span className="capitalize" style={{ color: "inherit" }}>{username}</span>
           </h1>
-          <p className="hidden text-base sm:block sm:text-lg text-muted-foreground/80 font-medium italic mt-1">
-            Believe you can and you&apos;re halfway there.
-          </p>
-        </div>
-
-        <div className="hidden gap-2 text-sm text-muted-foreground sm:grid sm:justify-end">
-          <span className="dashboard-chip justify-start sm:justify-end">
-            <CalendarDays className="h-4 w-4 text-violet-500" />
-            <span>{format(now, "EEEE, MMMM d, yyyy")}</span>
-          </span>
-          <span className="dashboard-chip justify-start sm:justify-end">
-            <Clock className="h-4 w-4 text-violet-500" />
-            <span className="tabular-nums font-medium text-foreground/80">
+          <div className="hidden space-y-0.5 text-right sm:block">
+            <time dateTime={format(now, "yyyy-MM-dd")} className="block text-sm font-medium text-foreground">
+              {format(now, "EEEE, MMMM d, yyyy")}
+            </time>
+            <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+              <Clock className="size-3.5" />
               {format(now, "HH:mm:ss")}
             </span>
-          </span>
+          </div>
         </div>
+          <p className="hidden text-xs sm:block sm:text-sm text-muted-foreground/80 font-normal mt-1">
+            Believe you can and you&apos;re halfway there.
+          </p>
       </div>
 
       {/* Floating Glassmorphic Quick Search Bar with Ambient Blue Glow (Mobile Only) */}
@@ -357,10 +352,10 @@ function StreakCard({
                 className={cn(
                   "dashboard-icon-tile h-7.5 w-7.5 sm:h-9 sm:w-9 shrink-0 transition-colors duration-200",
                   "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
-                  streak === 0 && "opacity-70 grayscale-[30%]"
+                  streak === 0 && "opacity-80"
                 )}
               >
-                <Flame className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                <Flame className="size-4 sm:size-[18px]" strokeWidth={1.6} />
               </div>
               <p className="text-[10px] sm:text-xs font-medium uppercase tracking-wide text-muted-foreground truncate">
                 Study Streak
@@ -614,7 +609,7 @@ function StatCard({
   return (
     <StaggerItem className="h-full">
       <GlassCard
-        className={cn("dashboard-surface group relative flex h-full flex-col justify-between overflow-hidden rounded-lg p-2.5 sm:p-4", isEmpty && "icon-chip-shimmer")}
+        className="dashboard-surface group relative flex h-full flex-col justify-between overflow-hidden rounded-lg p-2.5 sm:p-4"
       >
         <div>
           <div className="relative flex items-center gap-2">
@@ -622,10 +617,10 @@ function StatCard({
               className={cn(
                 "dashboard-icon-tile h-7.5 w-7.5 sm:h-9 sm:w-9 shrink-0 transition-colors duration-200",
                 config.iconColorClass,
-                isEmpty && "opacity-70 grayscale-30"
+                isEmpty && "opacity-80"
               )}
             >
-              <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+              <Icon className="size-4 sm:size-[18px]" strokeWidth={1.6} aria-hidden="true" />
             </div>
             <p className="text-[10px] sm:text-xs font-medium uppercase tracking-wide text-muted-foreground truncate">
               {config.label}
@@ -1231,7 +1226,7 @@ function DashboardSkeleton() {
         <Skeleton className="h-9 w-72" />
         <Skeleton className="h-4 w-56" />
       </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <CardSkeleton key={i} />
         ))}
@@ -1337,28 +1332,28 @@ const INSIGHT_TONE_CONFIG: Record<
     ring: "ring-violet-500/20",
     chipBg: "bg-violet-500/15",
     chipText: "text-violet-600 dark:text-violet-400",
-    iconBg: "bg-gradient-to-br from-violet-500 to-fuchsia-500",
+    iconBg: "text-violet-600 dark:text-violet-400",
   },
   warning: {
     gradient: "from-amber-500/15 via-orange-500/10 to-transparent",
     ring: "ring-amber-500/25",
     chipBg: "bg-amber-500/15",
     chipText: "text-amber-600 dark:text-amber-400",
-    iconBg: "bg-gradient-to-br from-amber-500 to-orange-500",
+    iconBg: "text-amber-600 dark:text-amber-400",
   },
   success: {
     gradient: "from-emerald-500/15 via-teal-500/10 to-transparent",
     ring: "ring-emerald-500/25",
     chipBg: "bg-emerald-500/15",
     chipText: "text-emerald-600 dark:text-emerald-400",
-    iconBg: "bg-gradient-to-br from-emerald-500 to-teal-500",
+    iconBg: "text-emerald-600 dark:text-emerald-400",
   },
   tip: {
     gradient: "from-cyan-500/15 via-blue-500/10 to-transparent",
     ring: "ring-cyan-500/25",
     chipBg: "bg-cyan-500/15",
     chipText: "text-cyan-600 dark:text-cyan-400",
-    iconBg: "bg-gradient-to-br from-cyan-500 to-blue-500",
+    iconBg: "text-cyan-600 dark:text-cyan-400",
   },
 };
 
@@ -1570,7 +1565,7 @@ function AIInsightsPanel({
                       <div className="flex items-start gap-3">
                         <div
                           className={cn(
-                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white shadow-md",
+                            "dashboard-icon-tile",
                             config.iconBg
                           )}
                         >
@@ -1761,7 +1756,7 @@ export function DashboardHome() {
           )}
 
           {/* Stat cards + enhanced streak */}
-          <StaggerContainer className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5">
+          <StaggerContainer className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-5">
             {STAT_CARDS.map((cfg) => (
               <StatCard
                 key={cfg.key}

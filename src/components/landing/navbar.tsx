@@ -8,7 +8,6 @@ import {
   Menu,
   ArrowRight,
   ChevronDown,
-  Calculator,
   Percent,
   Calendar,
   Timer,
@@ -35,20 +34,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAppStore } from "@/lib/store";
 import { Logo } from "./logo";
+import { toolIcons } from "./tool-icons";
+import { freeToolIds, toolLinks } from "@/content/tool-links";
 import { cn } from "@/lib/utils";
 
 const TOOLS = [
+  ...freeToolIds.map(id => ({
+    name: toolLinks[id].name,
+    description: toolLinks[id].short,
+    href: toolLinks[id].href,
+    icon: toolIcons[id].icon,
+  })),
   {
     name: "Pomodoro Timer",
     description: "Focus timer for study sessions",
     href: "/tools/pomodoro-timer",
     icon: Timer,
-  },
-  {
-    name: "CGPA Calculator",
-    description: "Calculate GPA & CGPA online",
-    href: "/tools/cgpa-calculator",
-    icon: Calculator,
   },
   {
     name: "Percentage Calculator",
@@ -97,22 +98,20 @@ export function Navbar() {
   return (
     <LazyMotion features={domAnimation}>
       <motion.header
-        initial={{ y: -24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        initial={false}
         className={cn(
-          "fixed inset-x-0 top-0 z-50 border-b border-violet-500/10 bg-background/90 px-4 backdrop-blur-xl transition-shadow duration-300",
-          scrolled && "shadow-lg shadow-violet-500/10"
+          "fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl transition-shadow duration-300",
+          scrolled && "shadow-sm"
         )}
       >
         <nav
-          className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between gap-3"
+          className="mx-auto flex h-[72px] w-full max-w-6xl items-center justify-between gap-3"
           aria-label="Primary"
         >
           <Logo onClick={goHome} />
 
           {/* Desktop Navigation Links */}
-          <ul className="hidden items-center gap-2 md:flex">
+          <ul className="hidden items-center gap-1 lg:flex">
             {/* Home */}
             <li>
               <Link
@@ -120,14 +119,14 @@ export function Navbar() {
                 prefetch={true}
                 onClick={goHome}
                 className={cn(
-                  "relative inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all",
-                  pathname === "/" ? "text-violet-400 font-extrabold" : "text-muted-foreground hover:text-foreground"
+                  "relative inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  pathname === "/" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Home className={cn("size-4", pathname === "/" ? "text-violet-400" : "text-slate-400")} />
+                <Home className={cn("size-4", pathname === "/" ? "text-primary" : "text-muted-foreground")} strokeWidth={1.6} />
                 <span>Home</span>
                 {pathname === "/" && (
-                  <span className="absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
+                  <span className="absolute -bottom-2 left-3 right-3 h-0.5 rounded-full bg-primary" />
                 )}
               </Link>
             </li>
@@ -138,14 +137,14 @@ export function Navbar() {
                 href="/features"
                 prefetch={true}
                 className={cn(
-                  "relative inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all",
-                  pathname === "/features" ? "text-violet-400 font-extrabold" : "text-muted-foreground hover:text-foreground"
+                  "relative inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  pathname === "/features" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <Sparkles className={cn("size-4", pathname === "/features" ? "text-violet-400" : "text-slate-400")} />
                 <span>Features</span>
                 {pathname === "/features" && (
-                  <span className="absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
+                  <span className="absolute -bottom-2 left-3 right-3 h-0.5 rounded-full bg-primary" />
                 )}
               </Link>
             </li>
@@ -157,8 +156,8 @@ export function Navbar() {
                   <button
                     type="button"
                     className={cn(
-                      "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all cursor-pointer",
-                      pathname.startsWith("/tools") ? "text-violet-400 font-extrabold" : "text-muted-foreground hover:text-foreground"
+                      "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer",
+                      pathname.startsWith("/tools") ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Briefcase className={cn("size-4", pathname.startsWith("/tools") ? "text-violet-400" : "text-slate-400")} />
@@ -166,7 +165,7 @@ export function Navbar() {
                     <ChevronDown className="size-3.5 opacity-70" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-64 rounded-2xl p-2 border-violet-500/15 glass-strong shadow-xl">
+                <DropdownMenuContent align="center" className="grid max-h-[75vh] overflow-y-auto w-[min(40rem,94vw)] grid-cols-2 gap-1 rounded-2xl border-violet-500/15 bg-popover p-2 shadow-xl">
                   {TOOLS.map((tool) => (
                     <DropdownMenuItem
                       key={tool.name}
@@ -175,15 +174,15 @@ export function Navbar() {
                     >
                       <Link
                         href={tool.href}
-                        prefetch={true}
+                        prefetch={false}
                         className="flex items-start gap-3 p-2.5 w-full"
                       >
                         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
                           <tool.icon className="size-4" />
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-foreground">{tool.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{tool.description}</p>
+                          <p className="text-sm font-semibold text-foreground">{tool.name}</p>
+                          <p className="text-xs text-muted-foreground">{tool.description}</p>
                         </div>
                       </Link>
                     </DropdownMenuItem>
@@ -198,14 +197,14 @@ export function Navbar() {
                 href="/guides"
                 prefetch={true}
                 className={cn(
-                  "relative inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all",
-                  pathname.startsWith("/guides") ? "text-violet-400 font-extrabold" : "text-muted-foreground hover:text-foreground"
+                  "relative inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  pathname.startsWith("/guides") ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <BookOpen className={cn("size-4", pathname.startsWith("/guides") ? "text-violet-400" : "text-slate-400")} />
                 <span>Study Guides</span>
                 {pathname.startsWith("/guides") && (
-                  <span className="absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
+                  <span className="absolute -bottom-2 left-3 right-3 h-0.5 rounded-full bg-primary" />
                 )}
               </Link>
             </li>
@@ -220,23 +219,23 @@ export function Navbar() {
                     window.document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
                   }
                 }}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-bold text-amber-600 shadow-sm transition-all hover:border-amber-300 hover:bg-amber-100 hover:text-amber-700"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
               >
-                <Crown className="h-4 w-4 fill-amber-500 text-amber-500" />
+                <Crown className="size-4 text-amber-500" strokeWidth={1.7} />
                 <span>Premium</span>
               </Link>
             </li>
           </ul>
 
           {/* Vertical Divider & Desktop Auth Buttons */}
-          <div className="hidden items-center gap-2.5 md:flex">
-            <div className="h-5 w-[1px] bg-white/10 mx-1" />
+          <div className="hidden items-center gap-2 lg:flex">
+            <div className="mx-1 h-5 w-px bg-border" />
 
             <Button
               variant="outline"
               size="sm"
               asChild
-              className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-900 shadow-sm transition-all hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+              className="h-9 rounded-lg border-border bg-transparent px-3.5 text-sm font-medium text-foreground shadow-none transition-colors hover:bg-muted hover:text-foreground"
             >
               <Link href="/login" onClick={() => openAuth("login")}>
                 <User className="mr-1.5 h-4 w-4 text-slate-500" />
@@ -246,7 +245,7 @@ export function Navbar() {
             <Button
               size="sm"
               asChild
-              className="h-10 rounded-xl bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-4 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition-all hover:shadow-xl hover:shadow-violet-500/35 hover:brightness-110"
+              className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
             >
               <Link href="/signup" onClick={() => openAuth("signup")}>
                 Get Started
@@ -262,7 +261,7 @@ export function Navbar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="md:hidden"
+                className="lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu className="size-5" />
@@ -272,7 +271,7 @@ export function Navbar() {
               side="right"
               className="w-80 border-violet-500/10 bg-background/95 backdrop-blur-xl flex flex-col justify-between"
             >
-              <div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
                 <SheetTitle className="px-2 pt-2">
                   <Logo onClick={goHome} />
                 </SheetTitle>
@@ -340,6 +339,7 @@ export function Navbar() {
                       <Link
                         key={t.href}
                         href={t.href}
+                        prefetch={false}
                         onClick={() => setOpen(false)}
                         className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground transition-colors hover:bg-violet-500/10"
                       >

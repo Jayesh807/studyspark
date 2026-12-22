@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { isRazorpayPlanId, RAZORPAY_PLANS } from "@/lib/payments/razorpay-plans";
+import { ownsPlan, isRazorpayPlanId, RAZORPAY_PLANS } from "@/lib/payments/razorpay-plans";
 
 export const runtime = "nodejs";
 
@@ -41,6 +41,11 @@ export async function POST(req: NextRequest) {
       key_secret: keySecret,
     });
 
+    const profile = await db.profile.findUnique({ where: { userId: user.id } });
+    if (ownsPlan(profile, planId)) {
+      return NextResponse.json({ error: "You already own this plan." }, { status: 409 });
+    }
+
     const planInfo = RAZORPAY_PLANS[planId];
     const receiptId = `rcpt_${user.id.slice(-8)}_${Date.now()}`;
 
@@ -55,18 +60,9 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if ((db as any).payment) {
-      await (db as any).payment.create({
-        data: {
-          userId: user.id,
-          razorpayOrderId: order.id,
-          planId,
-          amount: planInfo.amountPaise,
-          currency: "INR",
-          status: "created",
-        },
-      }).catch((e: unknown) => console.warn("Payment record log warning:", e));
-    }
+    await db.payment.create({
+      data: { userId: user.id, razorpayOrderId: order.id, planId, amount: planInfo.amountPaise },
+    });
 
     return NextResponse.json({
       orderId: order.id,

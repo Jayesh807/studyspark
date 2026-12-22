@@ -1,0 +1,30 @@
+@media print {
+  body:has(#qr-print-card) {
+    background: white;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body:has(#qr-print-card) > :not(:has(#qr-print-card)) {
+    display: none !important;
+  }
+  /* The dashboard tool lives in a fixed, scrollable portal. */
+  body > div:has(#qr-print-card) {
+    position: static;
+    height: auto;
+    overflow: visible;
+    background: white;
+    padding: 0;
+  }
+  #qr-print-card {
+    margin: 12mm auto;
+    width: 100mm;
+    break-inside: avoid;
+    color: black;
+    background: white;
+  }
+  #qr-print-card svg {
+    width: 70mm;
+    height: 70mm;
+    max-width: none;
+  }
+}

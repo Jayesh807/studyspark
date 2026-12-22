@@ -154,7 +154,7 @@ interface StatCardProps {
   suffix?: string;
   decimals?: number;
   hint?: string;
-  gradient: string;
+  iconTone: string;
   delay?: number;
 }
 
@@ -165,7 +165,7 @@ function StatCard({
   suffix,
   decimals = 0,
   hint,
-  gradient,
+  iconTone,
   delay = 0,
 }: StatCardProps) {
   const cleanHint = hint && /^[\x20-\x7E]+$/.test(hint) ? hint : "Active";
@@ -174,12 +174,9 @@ function StatCard({
     <div className="dashboard-surface h-full p-3 sm:p-5">
         <div className="mb-2 flex items-start justify-between sm:mb-3">
           <div
-            className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-lg text-white shadow-sm ring-1 ring-white/20 dark:ring-white/10 sm:h-10 sm:w-10",
-              gradient
-            )}
+            className={cn("dashboard-icon-tile", iconTone)}
           >
-            <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            <Icon aria-hidden="true" />
           </div>
           {hint && (
             <Badge
@@ -484,12 +481,7 @@ function EditProfileForm({
       <div className="border-b border-border/60 p-4 sm:p-5">
       <DialogHeader className="space-y-2">
         <DialogTitle className="flex items-center gap-3 text-xl tracking-tight">
-          <span
-            className="dashboard-icon-tile dashboard-theme-glow-text"
-            style={{
-              background: `linear-gradient(135deg, oklch(0.58 0.22 ${ACCENT_HUE}), oklch(0.66 0.2 calc(${ACCENT_HUE} + 40)))`,
-            }}
-          >
+          <span className="dashboard-icon-tile text-violet-600 dark:text-violet-400">
             <Pencil className="h-4 w-4" />
           </span>
           Edit Profile
@@ -1067,7 +1059,7 @@ export function ProfilePage() {
                   value={studyStreak}
                   suffix={studyStreak === 1 ? " day" : " days"}
                   hint="🔥"
-                  gradient="bg-gradient-to-br from-orange-500 to-rose-500"
+                  iconTone="text-orange-600 dark:text-orange-400"
                   delay={0}
                 />
                 <StatCard
@@ -1075,7 +1067,7 @@ export function ProfilePage() {
                   label="Target / Day"
                   value={targetHours}
                   suffix="h"
-                  gradient="bg-gradient-to-br from-violet-500 to-fuchsia-500"
+                  iconTone="text-violet-600 dark:text-violet-400"
                   delay={0.05}
                 />
                 <StatCard
@@ -1084,14 +1076,14 @@ export function ProfilePage() {
                   value={totalFocusHours}
                   suffix="h"
                   decimals={totalFocusHours % 1 !== 0 ? 1 : 0}
-                  gradient="bg-gradient-to-br from-emerald-500 to-teal-500"
+                  iconTone="text-emerald-600 dark:text-emerald-400"
                   delay={0.1}
                 />
                 <StatCard
                   icon={Hash}
                   label="Semester"
                   value={semester}
-                  gradient="bg-gradient-to-br from-cyan-500 to-sky-500"
+                  iconTone="text-cyan-600 dark:text-cyan-400"
                   delay={0.15}
                 />
               </div>

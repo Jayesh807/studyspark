@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Sparkles, User } from "lucide-react";
+import { Loader2, User } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { toast } from "sonner";
 
 import { ApiError, apiFetch } from "@/lib/api";
@@ -72,9 +73,7 @@ export function GoogleUsernameScreen() {
           <div className="w-full max-w-md">
             <div className="glass-strong rounded-3xl p-8 shadow-2xl ring-1 ring-border/40 sm:p-10">
               <div className="mb-6 flex flex-col items-center text-center">
-                <div className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg">
-                  <Sparkles className="size-6" />
-                </div>
+                <BrandMark className="size-12 rounded-xl" />
                 <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
                   Create your username
                 </h1>

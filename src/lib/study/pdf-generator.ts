@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { inspectText, validateDocumentText, escapeHtml } from "./pdf-unicode";
+import { studioPrintStyles } from "./studio-print";
 
 export interface HtmlPdfOptions {
+  studio?: boolean;
   title?: string;
   subtitle?: string;
   lang?: string;
@@ -384,6 +386,7 @@ export function buildCompleteHtmlDocument(bodyContentHtml: string, options: Html
         display: none !important;
       }
     }
+    ${options.studio ? studioPrintStyles : ""}
   </style>
 </head>
 <body>
@@ -447,7 +450,7 @@ export function buildCompleteHtmlDocument(bodyContentHtml: string, options: Html
         setTimeout(checkMathJax, 300);
       }
     }
-    if (document.querySelector('[class*="math"], mjx-container') || document.body.innerHTML.match(/\$[^$]+\$|\\\[|\\\(/)) {
+    if (document.getElementById("MathJax-script")) {
       checkMathJax();
     } else {
       document.body.classList.add('mathjax-ready');
@@ -480,6 +483,7 @@ export async function generatePdfWithPuppeteer(html: string): Promise<{ buffer: 
         await page.setContent(html, { waitUntil: "networkidle0" as never });
         await page.evaluate(async () => {
           await document.fonts.ready;
+          if (!document.getElementById("MathJax-script")) return;
           let attempts = 0;
           while (!(window as never as { MathJax?: { typesetPromise?: () => Promise<void> } }).MathJax?.typesetPromise && attempts < 60) {
             await new Promise((resolve) => setTimeout(resolve, 100));
@@ -513,7 +517,9 @@ export async function generatePdfWithPuppeteer(html: string): Promise<{ buffer: 
     `<script>
       window.onload = function() {
         function doPrint() { setTimeout(function() { window.print(); }, 400); }
-        if (window.MathJax && window.MathJax.typesetPromise) {
+        if (!document.getElementById("MathJax-script")) {
+          document.fonts.ready.then(doPrint);
+        } else if (window.MathJax && window.MathJax.typesetPromise) {
           window.MathJax.typesetPromise().then(doPrint).catch(doPrint);
         } else if (document.body.innerHTML.match(/\\$[^$]+\\$|\\\\\\[|\\\\\\(/)) {
           var attempts = 0;

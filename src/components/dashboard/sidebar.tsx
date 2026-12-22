@@ -27,6 +27,7 @@ import { useAppStore, type AppView } from "@/lib/store";
 import { getRouteForView, navigateToView } from "@/lib/routes";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -66,17 +67,10 @@ function BrandLogo({ collapsed }: { collapsed: boolean }) {
       onClick={() => navigateToView("dashboard")}
       className="flex items-center gap-2.5 w-full group"
     >
-      <motion.div
-        whileHover={{ rotate: 12, scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-lg shadow-violet-500/30"
-      >
-        <Sparkles className="h-5 w-5 text-white" />
-        <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-violet-400 to-fuchsia-400 opacity-0 blur-md transition-opacity group-hover:opacity-60" />
-      </motion.div>
+      <BrandMark />
       {collapsed ? null : (
         <div className="flex flex-col items-start overflow-hidden">
-          <span className="text-base font-bold leading-none tracking-tight text-gradient">
+          <span className="text-base font-bold leading-none tracking-tight text-foreground">
             Study Sparks
           </span>
           <span className="text-[10px] font-medium text-muted-foreground leading-none mt-0.5">

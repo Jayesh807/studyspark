@@ -22,60 +22,16 @@ declare global {
 
 const CHECKOUT_TOKEN_KEY = "studyspark_checkout_token";
 
-type PlanId = "combo" | "resume" | "exam_10q";
+import { RAZORPAY_PLANS, planIds, isRazorpayPlanId, type RazorpayPlanId as PlanId } from "@/lib/payments/razorpay-plans";
 
-interface PlanDetails {
-  id: PlanId;
-  name: string;
-  tagline: string;
-  price: number;
-  badge?: string;
-  features: string[];
-  color: string;
-}
-
-const PLANS: Record<PlanId, PlanDetails> = {
-  combo: {
-    id: "combo",
-    name: "All-Access AI Combo",
-    tagline: "Best Value: Unlock all premium features forever",
-    price: 29,
-    badge: "RECOMMENDED",
-    color: "#8B5CF6",
-    features: [
-      "Unlimited AI ATS Resume Builder generations",
-      "Full 10-Question Interactive Exam Quizzes",
-      "Lifetime access — Pay once, use forever",
-      "Instant unlock across Mobile & Web",
-    ],
-  },
-  resume: {
-    id: "resume",
-    name: "AI Resume Builder Lifetime",
-    tagline: "Unlimited recruiter-ready ATS resumes",
-    price: 19,
-    color: "#EA580C",
-    features: [
-      "Unlimited AI Resume generations & regenerations",
-      "Full Multi-Project & Work Experience inputs",
-      "Instant PDF download & Native print support",
-      "Lifetime unlock with no monthly fees",
-    ],
-  },
-  exam_10q: {
-    id: "exam_10q",
-    name: "10-Q Exam Mode Lifetime",
-    tagline: "Comprehensive 10-question PDF quizzes",
-    price: 19,
-    color: "#0284C7",
-    features: [
-      "Generate 10-question tests from any study PDF",
-      "Detailed explanations & performance analysis",
-      "Interactive timer and accuracy breakdown",
-      "Lifetime unlock with no recurring subscriptions",
-    ],
-  },
-};
+const PLANS = Object.fromEntries(planIds.map(id => {
+  const plan = RAZORPAY_PLANS[id];
+  return [id, {
+    name: plan.name, price: plan.amountPaise / 100, tagline: plan.description,
+    color: "#8B5CF6", badge: id === "combo" ? "ALL FOUR" : "",
+    features: [plan.description, "Lifetime access on your account", "One payment, no subscription"],
+  }];
+})) as Record<PlanId, {name: string; price: number; tagline: string; color: string; badge: string; features: string[]}>;
 
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -126,7 +82,7 @@ function CheckoutComponent() {
   }, []);
 
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(
-    initialPlanParam && PLANS[initialPlanParam] ? initialPlanParam : "combo"
+    initialPlanParam && isRazorpayPlanId(initialPlanParam) ? initialPlanParam : "combo"
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -335,7 +291,7 @@ function CheckoutComponent() {
             )}
 
             {/* Plan Selector Pills */}
-            <div className="mt-5 grid grid-cols-3 gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2">
               {(Object.keys(PLANS) as PlanId[]).map((pId) => {
                 const item = PLANS[pId];
                 const isSelected = selectedPlan === pId;
@@ -347,7 +303,7 @@ function CheckoutComponent() {
                       setSelectedPlan(pId);
                       setError(null);
                     }}
-                    className={`relative p-2.5 rounded-xl border text-center transition-all ${
+                    className={`relative ${pId === "combo" ? "col-span-2" : ""} p-2.5 rounded-xl border text-center transition-all ${
                       isSelected
                         ? "bg-violet-950/40 border-violet-500 shadow-md shadow-violet-500/10"
                         : "bg-slate-900/50 border-slate-800 hover:border-slate-700"
@@ -359,7 +315,7 @@ function CheckoutComponent() {
                       </span>
                     )}
                     <div className="text-xs font-bold text-slate-200 truncate mt-1">
-                      {pId === "combo" ? "All-Access" : pId === "resume" ? "Resume" : "Exam 10-Q"}
+                      {item.name}
                     </div>
                     <div className="text-sm font-extrabold text-slate-100 mt-0.5">
                       ₹{item.price}

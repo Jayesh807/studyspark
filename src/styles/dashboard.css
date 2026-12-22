@@ -6,10 +6,280 @@
 
 @import "tailwindcss" source(none);
 @source "../components/dashboard";
+@source "../components/tools";
 @source "../components/auth";
 @source "../components/ui";
 @source "../lib";
 @source "../hooks";
+
+/* Dashboard color themes. Sparks inherits the original site palette. */
+body[data-dashboard-theme="mono"] {
+  --theme-hue: 0;
+  --theme-chroma: 0;
+  --theme-ink: #181818;
+  --theme-highlight: #fafafa;
+  --theme-paper: #f6f6f6;
+  --theme-night: #101010;
+  --theme-panel: #1b1b1b;
+}
+
+body[data-dashboard-theme="blue"] {
+  --theme-hue: 258;
+  --theme-chroma: 0.17;
+  --theme-ink: #1d4ed8;
+  --theme-highlight: #83bcff;
+  --theme-paper: #eff6ff;
+  --theme-night: #071427;
+  --theme-panel: #10223b;
+}
+
+body[data-dashboard-theme="yellow"] {
+  --theme-hue: 88;
+  --theme-chroma: 0.15;
+  --theme-ink: #885600;
+  --theme-highlight: #ffda47;
+  --theme-paper: #fff9e5;
+  --theme-night: #17150e;
+  --theme-panel: #242117;
+}
+
+body[data-dashboard-theme] {
+  color-scheme: light;
+  --accent-color: var(--theme-hue);
+  --background: light-dark(var(--theme-paper), var(--theme-night));
+  --foreground: light-dark(#181818, #f5f5f5);
+  --card: light-dark(white, var(--theme-panel));
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(var(--theme-ink), var(--theme-highlight));
+  --primary-foreground: light-dark(white, #111);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  --accent: color-mix(in oklab, var(--primary) 12%, var(--card));
+  --accent-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --secondary: var(--accent);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklab, var(--foreground) 8%, var(--card));
+  --muted-foreground: light-dark(#575757, #bdbdbd);
+  --border: color-mix(in oklab, var(--foreground) 16%, var(--card));
+  --sidebar-border: var(--border);
+  --input: var(--border);
+  background-color: var(--background);
+  color: var(--foreground);
+
+  /* Map existing brand utilities while keeping status colors distinct. */
+  --color-violet-50: oklch(0.98 calc(var(--theme-chroma) * 0.12) var(--theme-hue));
+  --color-violet-100: oklch(0.94 calc(var(--theme-chroma) * 0.25) var(--theme-hue));
+  --color-violet-200: oklch(0.87 calc(var(--theme-chroma) * 0.48) var(--theme-hue));
+  --color-violet-300: oklch(0.79 calc(var(--theme-chroma) * 0.7) var(--theme-hue));
+  --color-violet-400: oklch(0.71 calc(var(--theme-chroma) * 0.9) var(--theme-hue));
+  --color-violet-500: oklch(0.56 calc(var(--theme-chroma) * 1) var(--theme-hue));
+  --color-violet-600: oklch(0.49 calc(var(--theme-chroma) * 1) var(--theme-hue));
+  --color-violet-700: oklch(0.42 calc(var(--theme-chroma) * 0.9) var(--theme-hue));
+  --color-violet-800: oklch(0.35 calc(var(--theme-chroma) * 0.7) var(--theme-hue));
+  --color-violet-900: oklch(0.29 calc(var(--theme-chroma) * 0.5) var(--theme-hue));
+  --color-violet-950: oklch(0.21 calc(var(--theme-chroma) * 0.35) var(--theme-hue));
+  --color-purple-50: var(--color-violet-50);
+  --color-purple-100: var(--color-violet-100);
+  --color-purple-200: var(--color-violet-200);
+  --color-purple-300: var(--color-violet-300);
+  --color-purple-400: var(--color-violet-400);
+  --color-purple-500: var(--color-violet-500);
+  --color-purple-600: var(--color-violet-600);
+  --color-purple-700: var(--color-violet-700);
+  --color-purple-800: var(--color-violet-800);
+  --color-purple-900: var(--color-violet-900);
+  --color-purple-950: var(--color-violet-950);
+  --color-fuchsia-50: var(--color-violet-50);
+  --color-fuchsia-100: var(--color-violet-100);
+  --color-fuchsia-200: var(--color-violet-200);
+  --color-fuchsia-300: var(--color-violet-300);
+  --color-fuchsia-400: var(--color-violet-400);
+  --color-fuchsia-500: var(--color-violet-500);
+  --color-fuchsia-600: var(--color-violet-600);
+  --color-fuchsia-700: var(--color-violet-700);
+  --color-fuchsia-800: var(--color-violet-800);
+  --color-fuchsia-900: var(--color-violet-900);
+  --color-fuchsia-950: var(--color-violet-950);
+  --color-indigo-50: var(--color-violet-50);
+  --color-indigo-100: var(--color-violet-100);
+  --color-indigo-200: var(--color-violet-200);
+  --color-indigo-300: var(--color-violet-300);
+  --color-indigo-400: var(--color-violet-400);
+  --color-indigo-500: var(--color-violet-500);
+  --color-indigo-600: var(--color-violet-600);
+  --color-indigo-700: var(--color-violet-700);
+  --color-indigo-800: var(--color-violet-800);
+  --color-indigo-900: var(--color-violet-900);
+  --color-indigo-950: var(--color-violet-950);
+}
+
+.dark body[data-dashboard-theme] {
+  color-scheme: dark;
+}
+
+body[data-dashboard-theme] .dashboard-brand-icon {
+  --color-violet-500: oklch(60.6% 0.25 292.717);
+  --color-fuchsia-500: oklch(66.7% 0.295 322.15);
+}
+
+body[data-dashboard-theme] .dashboard-surface {
+  background: var(--card);
+}
+
+body[data-dashboard-theme] :is(.dashboard-row, .dashboard-icon-tile, .dashboard-chip) {
+  background: color-mix(in oklab, var(--background) 65%, var(--card));
+  border-color: var(--border);
+}
+
+body[data-dashboard-theme="yellow"] {
+  --primary: #facc15;
+  --primary-foreground: #221b00;
+  --ring: light-dark(#946100, #facc15);
+}
+
+body[data-dashboard-theme="yellow"] :is(.text-primary, .dashboard-theme-glow-text) {
+  color: light-dark(var(--theme-ink), var(--theme-highlight));
+}
+
+/* Keep monochrome actions separate from the light accent used for focus and selection. */
+body[data-dashboard-theme="mono"] {
+  --mono-heading: light-dark(#111, #fff);
+  --mono-subheading: light-dark(#444, #d4d4d4);
+  --muted-foreground: light-dark(#595959, #ababab);
+  --mono-button-edge: light-dark(#000, #606060);
+}
+
+body[data-dashboard-theme="mono"] :is(h1, h2, [data-slot="dialog-title"]) {
+  color: var(--mono-heading);
+}
+
+body[data-dashboard-theme="mono"] :is(h3, h4, h5, h6, .dashboard-section-title, .dashboard-theme-glow-text, h2.text-sm) {
+  color: var(--mono-subheading);
+}
+
+body[data-dashboard-theme="mono"] :is(h1, h2, h3, h4) :is(.bg-clip-text, .text-gradient, .text-shimmer) {
+  background-image: none;
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* Buttons also appear in portals outside the dashboard wrapper. */
+body[data-dashboard-buttons] {
+  --action-bg: #6d28d9;
+  --action-text: #fff;
+  --action-edge: transparent;
+  --action-hover: #5b21b6;
+}
+
+body[data-dashboard-buttons="mono"] {
+  --action-bg: #000;
+  --action-edge: var(--mono-button-edge);
+  --action-hover: #222;
+}
+
+body[data-dashboard-buttons="blue"] {
+  --action-bg: #1d4ed8;
+  --action-hover: #1e40af;
+}
+
+body[data-dashboard-buttons="yellow"] {
+  --action-bg: #facc15;
+  --action-text: #211900;
+  --action-hover: #eab308;
+}
+
+body[data-dashboard-buttons] :is(
+  .dashboard-action,
+  [data-timer-action],
+  .accent-gradient,
+  .fab-gradient,
+  [data-slot="button"][data-variant="default"],
+  button.text-white:is([class*="bg-linear-"], [class*="bg-gradient-"], .bg-cyan-500, .bg-violet-600, .bg-emerald-500, .bg-blue-600, .bg-indigo-600),
+  .form-dialog-shell [data-slot="dialog-footer"] button:last-child,
+  .student-tool .st-primary,
+  .student-tool .st-tabs button[aria-pressed="true"],
+  .notes-pdf button.primary
+):not([data-variant="destructive"], .bg-destructive, .bg-rose-500, .bg-red-500, .from-rose-500) {
+  /* Modal footers and timer controls have explicit background overrides. */
+  background: var(--action-bg) !important;
+  color: var(--action-text) !important;
+  border-color: var(--action-edge) !important;
+  box-shadow: inset 0 0 0 1px var(--action-edge) !important;
+
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--action-hover) !important;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+body[data-dashboard-buttons] .fab-gradient > .absolute {
+  background: inherit;
+}
+
+body[data-dashboard-buttons] button:hover:not(:disabled) > span.dashboard-action {
+  background: var(--action-hover) !important;
+}
+
+body[data-dashboard-buttons] :is(
+  [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]),
+  .form-dialog-shell [data-slot="dialog-footer"] button:first-child:not(:last-child)
+):not(.bg-destructive, .bg-rose-500, .text-destructive) {
+  background: var(--card) !important;
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border)) !important;
+  color: var(--foreground) !important;
+  box-shadow: none !important;
+
+  &:hover:not(:disabled) {
+    background: var(--accent) !important;
+  }
+}
+
+body[data-dashboard-buttons="mono"] [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) {
+  background: #000 !important;
+  color: white !important;
+  border-color: var(--mono-button-edge) !important;
+
+  &:hover:not(:disabled) {
+    background: #222 !important;
+  }
+}
+
+/* Monochrome covers local utility colors and SVG paints, including chart legends.
+   Keep the brand, document previews, images and color swatches in full color. */
+body[data-dashboard-theme="mono"] {
+  :is(.dashboard-icon-tile, .dashboard-chip, svg.lucide, .recharts-wrapper, svg:has(#goalGrad, #attendanceGrad), [role="progressbar"], .bg-muted.overflow-hidden.rounded-full, .bg-cyan-500.shadow-sm),
+  :is(span, div):has(> svg.lucide:only-child):not(.dashboard-brand-icon),
+  :is(button, [data-slot="button"]):not(:has(.dashboard-brand-icon, img, canvas)) {
+    filter: grayscale(1);
+  }
+
+  .dashboard-icon-tile {
+    color: light-dark(#404040, #ddd);
+  }
+
+  :is(.recharts-wrapper, svg:has(#goalGrad, #attendanceGrad)) stop {
+    stop-color: var(--foreground);
+  }
+
+  .recharts-wrapper .recharts-area-dot {
+    fill: var(--foreground);
+    stroke: var(--card);
+  }
+
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -77,13 +347,7 @@
 
 .dark .dashboard-surface {
   border-color: color-mix(in oklab, var(--border) 50%, transparent);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--card) 72%, transparent),
-      color-mix(in oklab, var(--card) 52%, transparent)
-    ),
-    color-mix(in oklab, var(--background) 42%, transparent);
+  background: var(--card);
 }
 
 .dashboard-section-title {
@@ -106,6 +370,19 @@
   border: 1px solid color-mix(in oklab, var(--border) 82%, #dbe2ea);
   background: color-mix(in oklab, var(--card) 86%, #eef2ff);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.dashboard-icon-tile > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke-width: 1.6;
+}
+
+@media (max-width: 639px) {
+  .dashboard-icon-tile > svg {
+    width: 1rem;
+    height: 1rem;
+  }
 }
 
 .dashboard-row {
@@ -132,25 +409,14 @@
 
 .dashboard-theme-glow-text {
   color: color-mix(in oklab, var(--primary) 86%, var(--foreground));
-  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--primary) 24%, transparent));
-  text-shadow:
-    0 0 5px color-mix(in oklab, var(--primary) 38%, transparent),
-    0 0 14px color-mix(in oklab, var(--primary) 22%, transparent);
 }
 
 .dark .dashboard-theme-glow-text {
   color: color-mix(in oklab, var(--primary) 78%, white);
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--primary) 30%, transparent));
-  text-shadow:
-    0 0 6px color-mix(in oklab, var(--primary) 46%, transparent),
-    0 0 16px color-mix(in oklab, var(--primary) 28%, transparent);
 }
 
 .dashboard-theme-glow-chip {
   border-color: color-mix(in oklab, var(--primary) 32%, var(--border));
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--primary) 14%, transparent),
-    0 0 24px color-mix(in oklab, var(--primary) 18%, transparent);
 }
 
 .dashboard-menu-surface {
@@ -164,9 +430,6 @@
 
 .dark .dashboard-theme-glow-chip {
   border-color: color-mix(in oklab, var(--primary) 42%, var(--border));
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--primary) 18%, transparent),
-    0 0 26px color-mix(in oklab, var(--primary) 26%, transparent);
 }
 
 .dark .dashboard-menu-surface {
@@ -1186,15 +1449,13 @@
 /* Round 11 — Cohesive micro-interaction & detail refinements              */
 /* ======================================================================= */
 
-/* Accent-colored text selection across the whole app */
-::selection {
-  background: hsl(var(--accent-color) / 0.28);
-  color: hsl(var(--foreground));
-}
-
-::-moz-selection {
-  background: hsl(var(--accent-color) / 0.28);
-  color: hsl(var(--foreground));
+/* Keep selected text readable independently of the dashboard palette. */
+body[data-dashboard-buttons]::selection,
+body[data-dashboard-buttons] *::selection {
+  background-color: #2563eb;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow: none;
 }
 
 /* Stable numeric rendering for counters, stats, clocks */
@@ -1482,13 +1743,6 @@ a:active {
   box-shadow: 0 12px 30px rgba(88, 28, 135, 0.22) !important;
   padding-left: 22px !important;
   padding-right: 22px !important;
-}
-
-.form-dialog-shell .dashboard-icon-tile {
-  border-color: transparent !important;
-  background: rgba(139, 92, 246, 0.16) !important;
-  color: #a78bfa !important;
-  box-shadow: none !important;
 }
 
 /* ---------- Number pop on change (for animated counters) ---------- */

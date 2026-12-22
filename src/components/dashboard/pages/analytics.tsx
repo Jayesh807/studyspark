@@ -49,6 +49,7 @@ import { toast } from "sonner";
 
 type Period = "weekly" | "monthly";
 
+const MONO_PALETTE = ["#888", "#ccc", "#555", "#aaa", "#707070", "#ddd", "#444", "#999"];
 const CHART_PALETTE = [
   "#8b5cf6",
   "#a855f7",
@@ -100,6 +101,8 @@ function ChartTooltip({ active, payload, label, suffix = "" }: ChartTooltipProps
 }
 
 export function AnalyticsPage() {
+  const monochrome = useAppStore((s) => s.dashboardTheme === "mono");
+  const palette = monochrome ? MONO_PALETTE : CHART_PALETTE;
   const reduceMotion = useAppStore((s) => s.reduceMotion);
   const userId = useAppStore((s) => s.user?.id);
   const initialCache = useMemo(
@@ -196,7 +199,7 @@ export function AnalyticsPage() {
             value={data?.stats.totalFocusHours || 0}
             decimals={1}
             suffix="h"
-            gradient="from-violet-500 to-purple-500"
+            tone="text-violet-500 dark:text-violet-400"
             loading={loading}
           />
         </div>
@@ -207,7 +210,7 @@ export function AnalyticsPage() {
             value={data?.stats.weeklyFocusHours || 0}
             decimals={1}
             suffix="h"
-            gradient="from-fuchsia-500 to-pink-500"
+            tone="text-fuchsia-600 dark:text-fuchsia-400"
             loading={loading}
           />
         </div>
@@ -218,7 +221,7 @@ export function AnalyticsPage() {
             value={data?.stats.monthlyFocusHours || 0}
             decimals={1}
             suffix="h"
-            gradient="from-rose-500 to-orange-500"
+            tone="text-rose-500 dark:text-rose-400"
             loading={loading}
           />
         </div>
@@ -228,7 +231,7 @@ export function AnalyticsPage() {
             label="Study Streak"
             value={data?.stats.studyStreak || 0}
             suffix=" days"
-            gradient="from-amber-500 to-yellow-500"
+            tone="text-amber-600 dark:text-amber-400"
             loading={loading}
           />
         </div>
@@ -387,7 +390,7 @@ export function AnalyticsPage() {
                         {(data?.focusBySubject || []).map((entry, i) => (
                           <Cell
                             key={i}
-                            fill={colorOf(entry.color).chart}
+                            fill={monochrome ? palette[i % palette.length] : colorOf(entry.color).chart}
                             stroke="rgba(255,255,255,0.6)"
                             strokeWidth={2}
                           />
@@ -435,7 +438,7 @@ export function AnalyticsPage() {
                         animationDuration={reduceMotion ? 0 : 900}
                       >
                         {(data?.examProgress || []).map((_, i) => (
-                          <Cell key={i} fill={CHART_PALETTE[i % CHART_PALETTE.length]} />
+                          <Cell key={i} fill={palette[i % palette.length]} />
                         ))}
                       </RadialBar>
                       <Tooltip content={<ChartTooltip suffix="%" />} />
@@ -497,7 +500,7 @@ export function AnalyticsPage() {
                       animationDuration={reduceMotion ? 0 : 900}
                     >
                       {(data?.subjectPerformance || []).map((entry, i) => (
-                        <Cell key={i} fill={colorOf(entry.color).chart} />
+                        <Cell key={i} fill={monochrome ? palette[i % palette.length] : colorOf(entry.color).chart} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -705,7 +708,7 @@ function KpiCard({
   value,
   suffix = "",
   decimals = 0,
-  gradient,
+  tone,
   loading,
 }: {
   icon: typeof Clock;
@@ -713,7 +716,7 @@ function KpiCard({
   value: number;
   suffix?: string;
   decimals?: number;
-  gradient: string;
+  tone: string;
   loading: boolean;
 }) {
   return (
@@ -721,11 +724,11 @@ function KpiCard({
       <div className="flex items-start justify-between mb-3">
         <div
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br text-white shadow-sm ring-1 ring-white/20 dark:ring-white/10",
-            gradient
+            "dashboard-icon-tile size-9",
+            tone
           )}
         >
-          <Icon className="h-4.5 w-4.5" />
+          <Icon className="size-4" strokeWidth={1.6} aria-hidden="true" />
         </div>
       </div>
       <p className="text-xs text-muted-foreground mb-1">{label}</p>
@@ -752,7 +755,7 @@ function ChartHeader({
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500">
+        <div className="dashboard-icon-tile text-violet-600 dark:text-violet-400">
           <Icon className="h-4 w-4" />
         </div>
         <div>

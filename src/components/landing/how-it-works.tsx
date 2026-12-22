@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionIconStyle } from "./section-icon-style";
+
 import { m } from "framer-motion";
 import { UserPlus, BookOpen, Rocket } from "lucide-react";
 import { SectionHeading } from "./section-heading";
@@ -69,9 +71,9 @@ export function HowItWorks() {
               >
                 {/* Step number */}
                 <div
-                  className={`relative z-10 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${step.gradient} text-white shadow-lg`}
+                  className={`relative z-10 flex size-10 shrink-0 items-center justify-center rounded-xl border border-current/10 ${sectionIconStyle(step.gradient)}`}
                 >
-                  <step.icon className="size-6" />
+                  <step.icon className="size-5" strokeWidth={1.6} />
                 </div>
 
                 {/* Content */}
@@ -79,7 +81,7 @@ export function HowItWorks() {
                   <span className="inline-flex items-center gap-2 rounded-full bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
                     Step {step.step}
                   </span>
-                  <h3 className="mt-2 text-lg font-semibold tracking-tight sm:text-xl">
+                  <h3 className="mt-2 text-lg font-semibold tracking-[-0.035em] sm:text-xl">
                     {step.title}
                   </h3>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">

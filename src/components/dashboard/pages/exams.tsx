@@ -249,10 +249,10 @@ interface StatCardProps {
   value: number;
   decimals?: number;
   suffix?: string;
-  gradient: string;
+  iconTone: string;
 }
 
-function StatCard({ icon: Icon, label, value, decimals = 0, suffix, gradient }: StatCardProps) {
+function StatCard({ icon: Icon, label, value, decimals = 0, suffix, iconTone }: StatCardProps) {
   return (
     <div className="dashboard-surface relative overflow-hidden p-3 sm:p-4">
       <div className="relative flex items-start justify-between gap-3">
@@ -263,13 +263,9 @@ function StatCard({ icon: Icon, label, value, decimals = 0, suffix, gradient }: 
           </p>
         </div>
         <div
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white shadow-sm ring-1",
-            gradient,
-            "ring-white/20 dark:ring-white/10"
-          )}
+          className={cn("dashboard-icon-tile", iconTone)}
         >
-          <Icon className="h-4.5 w-4.5 text-white" />
+          <Icon aria-hidden="true" />
         </div>
       </div>
     </div>
@@ -1067,26 +1063,26 @@ export function ExamsPage() {
               icon={ClipboardList}
               label="Total exams"
               value={stats.total}
-              gradient="bg-gradient-to-br from-violet-500 to-fuchsia-500"
+              iconTone="text-violet-600 dark:text-violet-400"
             />
             <StatCard
               icon={CalendarClock}
               label="Upcoming"
               value={stats.upcoming}
-              gradient="bg-gradient-to-br from-fuchsia-500 to-pink-500"
+              iconTone="text-fuchsia-600 dark:text-fuchsia-400"
             />
             <StatCard
               icon={Flame}
               label="High priority"
               value={stats.high}
-              gradient="bg-gradient-to-br from-rose-500 to-orange-500"
+              iconTone="text-rose-600 dark:text-rose-400"
             />
             <StatCard
               icon={Sparkles}
               label="Avg. progress"
               value={stats.avgProgress}
               suffix="%"
-              gradient="bg-gradient-to-br from-emerald-500 to-teal-500"
+              iconTone="text-emerald-600 dark:text-emerald-400"
             />
           </>
         )}

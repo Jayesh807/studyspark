@@ -704,7 +704,7 @@ export function FocusTimerPage() {
 
           {!isRunning ? (
             <motion.button
-              onClick={handleStart}
+              data-timer-action="Start" onClick={handleStart}
               disabled={saving}
               className={cn(
                 "flex items-center justify-center rounded-lg text-white shadow-xl disabled:opacity-70",
@@ -716,11 +716,11 @@ export function FocusTimerPage() {
               }}
               aria-label="Start timer"
             >
-              <Play className={cn("ml-1 fill-white", isFullscreen ? "h-9 w-9" : "h-7 w-7")} />
+              <Play className={cn("ml-1 fill-current", isFullscreen ? "h-9 w-9" : "h-7 w-7")} />
             </motion.button>
           ) : (
             <motion.button
-              onClick={handlePause}
+              data-timer-action="Pause" onClick={handlePause}
               className={cn(
                 "flex items-center justify-center rounded-lg text-white shadow-xl",
                 isFullscreen ? "h-20 w-20" : "h-16 w-16"
@@ -1033,7 +1033,7 @@ export function FocusTimerPage() {
 
                 {!isRunning ? (
                   <motion.button
-                    onClick={handleStart}
+                    data-timer-action="Start" onClick={handleStart}
                     disabled={saving}
                     className="flex h-16 w-16 items-center justify-center rounded-lg text-white shadow-xl disabled:opacity-70"
                     style={{
@@ -1042,11 +1042,11 @@ export function FocusTimerPage() {
                     }}
                     aria-label="Start timer"
                   >
-                    <Play className="h-7 w-7 ml-1 fill-white" />
+                    <Play className="h-7 w-7 ml-1 fill-current" />
                   </motion.button>
                 ) : (
                   <motion.button
-                    onClick={handlePause}
+                    data-timer-action="Pause" onClick={handlePause}
                     className="flex h-16 w-16 items-center justify-center rounded-lg text-white shadow-xl"
                     style={{
                       background: `linear-gradient(135deg, ${modeCfg.ringFrom}, ${modeCfg.ringTo})`,
@@ -1497,7 +1497,7 @@ function ReminderCard({
         <X className="h-3.5 w-3.5" />
       </button>
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-background/70">
+        <div className="dashboard-icon-tile">
           <Icon className={`h-4.5 w-4.5 ${iconColor}`} />
         </div>
         <div>
@@ -1528,7 +1528,7 @@ function StatBox({
     <div className="dashboard-row p-3">
       <div className="flex items-center justify-between mb-1">
         <span className="text-[11px] text-muted-foreground">{label}</span>
-        <Icon className={`h-3.5 w-3.5 ${color}`} />
+        <span className={`dashboard-icon-tile ${color}`}><Icon aria-hidden="true" /></span>
       </div>
       <div className="text-xl font-bold tabular-nums">
         <AnimatedCounter value={value} decimals={decimals} suffix={suffix} />

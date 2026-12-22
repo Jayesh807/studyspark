@@ -11,6 +11,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { createDefaultMetadata } from "@/lib/seo/metadata";
+import { SITE_DESCRIPTION } from "@/lib/seo/site";
 import { organizationSchema, websiteSchema } from "@/lib/seo/schema";
 
 const GOOGLE_ANALYTICS_ID = "G-G3PFDZL17W";
@@ -39,8 +40,7 @@ export const metadata: Metadata = {
     default: "StudySparks – AI Study Tools & PDF Quiz Generator for Exam Prep",
     template: "%s | Study Sparks",
   },
-  description:
-    "StudySparks offers AI study tools to turn PDFs, lecture notes, and study materials into quizzes, practice tests, questions, and study guides. Create AI-generated quizzes with different question types and difficulty levels to prepare smarter for exams.",
+  description: SITE_DESCRIPTION,
   applicationName: "Study Sparks",
   keywords: [
     "StudySpark",

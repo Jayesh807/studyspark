@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionIconStyle } from "./section-icon-style";
+
 import { m } from "framer-motion";
 import {
   LayoutDashboard,
@@ -193,11 +195,11 @@ export function FeatureDeepDives() {
                 <div className={reverse ? "lg:order-2" : "lg:order-1"}>
                   <div className="flex items-center gap-3">
                     <div
-                      className={`flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br ${feature.gradient} text-white shadow-lg`}
+                      className={`flex size-11 items-center justify-center rounded-xl border border-current/10 ${sectionIconStyle(feature.gradient)}`}
                     >
-                      <feature.icon className="size-5" strokeWidth={2.2} />
+                      <feature.icon className="size-5" strokeWidth={1.6} />
                     </div>
-                    <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
+                    <h3 className="text-xl font-medium tracking-[-0.035em] sm:text-2xl">
                       {feature.title}
                     </h3>
                   </div>
@@ -223,9 +225,9 @@ export function FeatureDeepDives() {
                   <GlassCard className="overflow-hidden p-5 sm:p-6">
                     <div className="flex flex-col items-center gap-3 py-8">
                       <div
-                        className={`flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br ${feature.gradient} text-white shadow-xl`}
+                        className={`flex size-10 items-center justify-center rounded-xl border border-current/10 ${sectionIconStyle(feature.gradient)}`}
                       >
-                        <feature.icon className="size-8" strokeWidth={1.8} />
+                        <feature.icon className="size-5" strokeWidth={1.6} />
                       </div>
                       <p className="text-lg font-bold">
                         {feature.title.split("—")[0].trim()}

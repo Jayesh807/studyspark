@@ -112,10 +112,10 @@ export function ProductivityTips() {
               <GlassCard className="h-full overflow-hidden p-5 sm:p-6">
                 <div className="flex flex-col gap-4">
                   <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-md">
-                      <tip.icon className="size-5" />
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-violet-500/15 bg-violet-500/10 text-violet-600 dark:text-violet-300">
+                      <tip.icon className="size-4" strokeWidth={1.6} />
                     </div>
-                    <h3 className="text-base font-semibold tracking-tight leading-snug sm:text-lg">
+                    <h3 className="text-base font-semibold tracking-[-0.035em] leading-snug sm:text-lg">
                       {tip.title}
                     </h3>
                   </div>

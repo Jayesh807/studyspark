@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudySpark Mobile Plan</title>
+<meta name="description" content="Implementation plan for the remaining features, bug fixes and release work in the StudySpark Expo mobile app.">
+<style>
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f1f3f9;
+  --text: #141824;
+  --muted: #5b6478;
+  --border: #e2e5ee;
+  --accent: #6d3ae0;
+  --accent-soft: #efe9fd;
+  --high: #c62828;
+  --high-soft: #fdecec;
+  --med: #a35f00;
+  --med-soft: #fff4e0;
+  --low: #1f7a4a;
+  --low-soft: #e6f6ed;
+  --info: #1d5fbf;
+  --info-soft: #e7f0fd;
+  --code-bg: #eef0f6;
+  --shadow: 0 1px 2px rgba(20,24,36,.05), 0 4px 16px rgba(20,24,36,.05);
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1117;
+    --surface: #161a23;
+    --surface-2: #1d2230;
+    --text: #e8ebf3;
+    --muted: #9aa3b8;
+    --border: #2a3040;
+    --accent: #a98bff;
+    --accent-soft: #2a2347;
+    --high: #ff7b7b;
+    --high-soft: #3a1d22;
+    --med: #f0b35a;
+    --med-soft: #3a2c16;
+    --low: #6fd39d;
+    --low-soft: #173326;
+    --info: #7fb0ff;
+    --info-soft: #1a2944;
+    --code-bg: #232937;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1117;
+  --surface: #161a23;
+  --surface-2: #1d2230;
+  --text: #e8ebf3;
+  --muted: #9aa3b8;
+  --border: #2a3040;
+  --accent: #a98bff;
+  --accent-soft: #2a2347;
+  --high: #ff7b7b;
+  --high-soft: #3a1d22;
+  --med: #f0b35a;
+  --med-soft: #3a2c16;
+  --low: #6fd39d;
+  --low-soft: #173326;
+  --info: #7fb0ff;
+  --info-soft: #1a2944;
+  --code-bg: #232937;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: .86em; }
+code { background: var(--code-bg); padding: .1em .38em; border-radius: 5px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.25; margin: 0; }
+h2 { font-size: 1.45rem; margin-bottom: .35rem; }
+h3 { font-size: 1.1rem; margin: 1.6rem 0 .7rem; }
+p { margin: .4rem 0 .8rem; }
+ul, ol { margin: .3rem 0 .6rem; padding-left: 1.25rem; }
+li { margin: .15rem 0; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: 1fr; max-width: 1320px; margin: 0 auto; }
+@media (min-width: 1080px) { .layout { grid-template-columns: 250px minmax(0, 1fr); } }
+.sidebar {
+  display: none;
+  position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+  padding: 28px 18px; border-right: 1px solid var(--border);
+}
+@media (min-width: 1080px) { .sidebar { display: block; } }
+.sidebar .brand { font-weight: 700; font-size: .95rem; margin-bottom: 4px; }
+.sidebar .brand-sub { color: var(--muted); font-size: .8rem; margin-bottom: 18px; }
+.sidebar nav a {
+  display: block; padding: 6px 10px; border-radius: 8px; color: var(--muted);
+  text-decoration: none; font-size: .88rem;
+}
+.sidebar nav a:hover { background: var(--surface-2); color: var(--text); }
+.sidebar .mini-progress { margin-top: 20px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.sidebar .mini-progress .lbl { font-size: .78rem; color: var(--muted); }
+.sidebar .mini-progress .val { font-weight: 700; font-size: 1.2rem; }
+
+main { padding: 20px 16px 64px; min-width: 0; }
+@media (min-width: 720px) { main { padding: 32px 32px 80px; } }
+
+.topbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.mobile-nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+@media (min-width: 1080px) { .mobile-nav { display: none; } }
+.mobile-nav a { flex: 0 0 auto; font-size: .82rem; padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; text-decoration: none; color: var(--muted); background: var(--surface); }
+
+.hero { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 22px; }
+.hero h1 { font-size: 1.75rem; margin-bottom: 6px; }
+@media (min-width: 720px) { .hero h1 { font-size: 2.1rem; } }
+.hero .meta { color: var(--muted); font-size: .88rem; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.hero p.lead { font-size: 1rem; max-width: 72ch; }
+
+section { margin: 0 0 34px; scroll-margin-top: 16px; }
+.section-head { margin-bottom: 14px; }
+.section-head p { color: var(--muted); margin: 0; max-width: 80ch; }
+
+.btn {
+  font: inherit; font-size: .85rem; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 6px 12px; border-radius: 8px;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Stat tiles */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+@media (min-width: 720px) { .stats { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (min-width: 1200px) { .stats { grid-template-columns: repeat(6, minmax(0,1fr)); } }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.stat .num { font-size: 1.7rem; font-weight: 750; line-height: 1.1; }
+.stat .lbl { color: var(--muted); font-size: .82rem; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 860px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.panel h4 { font-size: 1rem; margin-bottom: 8px; }
+
+.callout { border-left: 4px solid var(--info); background: var(--info-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 12px 0; }
+.callout.warn { border-left-color: var(--med); background: var(--med-soft); }
+.callout.danger { border-left-color: var(--high); background: var(--high-soft); }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 700; letter-spacing: .02em; padding: 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+.badge.high { background: var(--high-soft); color: var(--high); border-color: color-mix(in srgb, var(--high) 30%, transparent); }
+.badge.medium { background: var(--med-soft); color: var(--med); border-color: color-mix(in srgb, var(--med) 30%, transparent); }
+.badge.low { background: var(--low-soft); color: var(--low); border-color: color-mix(in srgb, var(--low) 30%, transparent); }
+.badge.ev-confirmed { background: var(--info-soft); color: var(--info); }
+.badge.ev-likely { background: var(--med-soft); color: var(--med); }
+.badge.ev-decision { background: var(--accent-soft); color: var(--accent); }
+.badge.ev-investigate { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+.badge.opt { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+.badge.size { background: var(--surface-2); color: var(--muted); }
+
+/* Progress */
+.progress-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.bar > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .3s ease; }
+.phase-bars { display: grid; gap: 10px; margin-top: 14px; }
+.phase-bar-row { display: grid; grid-template-columns: 1fr; gap: 4px; }
+@media (min-width: 640px) { .phase-bar-row { grid-template-columns: 220px 1fr 70px; align-items: center; gap: 12px; } }
+.phase-bar-row .lbl { font-size: .88rem; }
+.phase-bar-row .pct { font-size: .85rem; color: var(--muted); text-align: right; }
+.overall { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 8px; }
+.overall .big { font-size: 2rem; font-weight: 750; }
+
+/* Filters */
+.filters { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.filters .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filters .grp > span { font-size: .8rem; color: var(--muted); margin-right: 2px; }
+
+/* Phase */
+.phase { margin-bottom: 30px; }
+.phase-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 4px; }
+.phase-head h3 { margin: 0; font-size: 1.2rem; }
+.phase-goal { color: var(--muted); margin: 0 0 12px; max-width: 85ch; }
+
+/* Task cards */
+.task { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+.task.is-done { opacity: .62; }
+.task.is-done .task-title { text-decoration: line-through; text-decoration-thickness: 1px; }
+.task-head { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.task-head input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; cursor: pointer; }
+.task-id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .78rem; color: var(--muted); }
+.task-title { font-size: 1.02rem; font-weight: 650; margin: 1px 0 6px; }
+.task-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.task-body { padding: 4px 18px 14px; }
+.task-body dl { margin: 0; display: grid; grid-template-columns: 1fr; }
+@media (min-width: 860px) { .task-body dl { grid-template-columns: 170px minmax(0, 1fr); } }
+.task-body dt { font-weight: 650; font-size: .82rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding-top: 12px; }
+.task-body dd { margin: 0; padding-top: 4px; }
+@media (min-width: 860px) { .task-body dd { padding-top: 10px; border-top: 1px dashed var(--border); } .task-body dt { border-top: 1px dashed var(--border); padding-top: 10px; } .task-body dt:first-of-type, .task-body dt:first-of-type + dd { border-top: 0; } }
+.hidden { display: none !important; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+th { background: var(--surface-2); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { color: var(--muted); font-variant-numeric: tabular-nums; width: 36px; }
+td code { white-space: nowrap; }
+
+/* Order steps */
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps > li { counter-increment: s; position: relative; padding: 12px 16px 12px 54px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: .85rem; }
+.steps .why { color: var(--muted); font-size: .88rem; }
+
+/* Checklist */
+.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.checklist li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.checklist input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--accent); flex: 0 0 auto; }
+.checklist li.is-done span { text-decoration: line-through; color: var(--muted); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .86rem; color: var(--muted); }
+.legend > span { display: inline-flex; gap: 6px; align-items: center; }
+
+footer { color: var(--muted); font-size: .82rem; border-top: 1px solid var(--border); padding-top: 16px; }
+
+/* Print */
+@media print {
+  :root { --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --text: #000; --muted: #444; --border: #ccc; --shadow: none; color-scheme: light; }
+  body { font-size: 11pt; }
+  .sidebar, .mobile-nav, .filters, .topbar .btn-row, .no-print { display: none !important; }
+  .layout { display: block; }
+  main { padding: 0; }
+  .task, .panel, .table-wrap, .stat, .steps > li, .checklist li, .progress-wrap { break-inside: avoid; box-shadow: none; }
+  .task.hidden, .phase.hidden { display: block !important; }
+  .task.is-done { opacity: 1; }
+  section { break-before: auto; }
+  a { color: #000; text-decoration: none; }
+  .table-wrap { overflow: visible; }
+  td code { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar" aria-label="Sections">
+  <div class="brand">StudySpark Mobile</div>
+  <div class="brand-sub">Implementation plan · 25 Oct 2026</div>
+  <nav>
+    <a href="#overview">Overview</a>
+    <a href="#progress">Progress</a>
+    <a href="#review">Review feedback</a>
+    <a href="#findings">Issues &amp; features</a>
+    <a href="#plan">Phase-wise tasks</a>
+    <a href="#order">Implementation order</a>
+    <a href="#files">File-by-file breakdown</a>
+    <a href="#deps">Dependencies &amp; config</a>
+    <a href="#testing">Testing strategy</a>
+    <a href="#matrix">Priorities &amp; dependencies</a>
+    <a href="#risks">Risks &amp; assumptions</a>
+    <a href="#questions">Open questions</a>
+    <a href="#checklist">Final checklist</a>
+  </nav>
+  <div class="mini-progress">
+    <div class="lbl">Tasks complete</div>
+    <div class="val"><span data-overall-count>0</span> / <span data-overall-total>0</span></div>
+    <div class="bar" style="margin-top:6px"><span data-overall-bar></span></div>
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div class="legend">
+      <span><span class="badge high">High</span><span class="badge medium">Medium</span><span class="badge low">Low</span> priority</span>
+      <span><span class="badge ev-confirmed">Confirmed</span> verified in code</span>
+      <span><span class="badge ev-likely">Likely</span> needs a device check</span>
+      <span><span class="badge ev-decision">Decision</span> needs your input</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn" type="button" data-action="theme">Toggle theme</button>
+      <button class="btn" type="button" data-action="print">Print</button>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#progress">Progress</a><a href="#review">Review</a><a href="#findings">Findings</a><a href="#plan">Tasks</a><a href="#order">Order</a><a href="#files">Files</a><a href="#deps">Deps</a><a href="#testing">Testing</a><a href="#matrix">Matrix</a><a href="#risks">Risks</a><a href="#questions">Questions</a><a href="#checklist">Checklist</a>
+  </nav>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section id="overview">
+    <div class="hero">
+      <h1>StudySpark Mobile: Implementation Plan</h1>
+      <div class="meta">
+        <span>App: <code>studyspark-mobile-expo</code></span>
+        <span>Backend: <code>stusyspark</code> (Next.js API)</span>
+        <span>Prepared: 25 Oct 2026</span>
+        <span>Branch at review: <code>dev-jayesh</code></span>
+      </div>
+      <p class="lead">This plan covers everything the Expo app still needs before release: bug fixes, missing features, UX and error-handling work, and release setup. Every finding was checked against the code and has a file and line reference. The backend already has an endpoint for every feature planned here, so <strong>no backend changes are required</strong> unless you choose to keep the festival calendar (question Q3).</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="num">25</div><div class="lbl">Issues identified</div></div>
+      <div class="stat"><div class="num">9</div><div class="lbl">Features (7 core, 2 optional)</div></div>
+      <div class="stat"><div class="num">7</div><div class="lbl">New files</div></div>
+      <div class="stat"><div class="num">32</div><div class="lbl">Files to modify (28 source + 4 config)</div></div>
+      <div class="stat"><div class="num">0</div><div class="lbl">Backend changes needed</div></div>
+      <div class="stat"><div class="num">5</div><div class="lbl">Phases</div></div>
+    </div>
+
+    <h3>Current application</h3>
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Stack</h4>
+        <ul>
+          <li>Expo SDK 57, React Native 0.86.3, React 19.2.3, TypeScript 6</li>
+          <li>React Navigation 7 (bottom tabs plus native stacks)</li>
+          <li>TanStack React Query 5 for server state; Zustand 5 for auth and app state</li>
+          <li>axios client with a Bearer token from AsyncStorage (<code>src/api/client.ts</code>)</li>
+          <li>Backend <code>getCurrentUser()</code> accepts <code>Authorization: Bearer</code> (<code>src/lib/auth.ts:78-91</code>), so every web API route is callable from mobile</li>
+          <li>The project's <code>AGENTS.md</code> requires reading the Expo v57 docs before writing code</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>What already works</h4>
+        <ul>
+          <li><strong>Auth:</strong> onboarding, username/password login and signup, Google sign-in with the username step</li>
+          <li><strong>Tabs:</strong> Home, Tasks, SPARKS AI, Focus, Profile</li>
+          <li><strong>Home stack:</strong> Exams, Analytics, Calendar, Planner, Study Search, Subjects, Revision</li>
+          <li><strong>Todos:</strong> full CRUD with edit and delete confirmation</li>
+          <li><strong>SPARKS AI:</strong> chat, PDF-grounded doubts, PDF quiz (exam mode), PDF generation, AI resume maker</li>
+          <li><strong>Payments:</strong> Razorpay payment link, deep-link return and status sync</li>
+          <li><strong>Extras:</strong> Lofi player, calculator, profile editing (bio, goal, college, course, semester, daily target)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROGRESS ============ -->
+  <section id="progress">
+    <div class="section-head">
+      <h2>Progress tracking</h2>
+      <p>Tick a task card when it's done. Progress is saved in this browser only.</p>
+    </div>
+    <div class="progress-wrap">
+      <div class="overall"><span class="big"><span data-overall-pct>0</span>%</span><span><span data-overall-count>0</span> of <span data-overall-total>0</span> tasks complete</span></div>
+      <div class="bar"><span data-overall-bar></span></div>
+      <div class="phase-bars" data-phase-bars></div>
+      <div class="btn-row no-print" style="margin-top:14px"><button class="btn" type="button" data-action="reset">Reset progress</button></div>
+    </div>
+  </section>
+
+  <!-- ============ REVIEW FEEDBACK ============ -->
+  <section id="review">
+    <div class="section-head">
+      <h2>Summary of the review feedback</h2>
+      <p>Source: the code review of <code>studyspark-mobile-expo</code> done earlier in this session. No review document for the mobile app exists in the repo (<code>docs/</code>, <code>worklog.md</code>). On GitHub (<code>Jayesh807/studyspark</code>), the latest PRs (#34 and #35, which touched the mobile auth routes and the submodule) have only deploy-bot comments and no review comments.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Review findings, re-verified for this plan</h4>
+        <ul>
+          <li>The mobile source is not committed, and <code>.env</code> (which holds AI keys) is not git-ignored.</li>
+          <li>Forgot password, delete account, Typing Challenge and revision topics are missing. Exams, subjects and events have no edit flow. There are no legal or support links.</li>
+          <li><code>/api/festivals</code> and <code>/api/todos/reorder</code> have no backend route.</li>
+          <li>The theme choice is not persisted.</li>
+          <li>On a 401 the token is cleared but the UI stays logged in.</li>
+          <li>The notification center shows hard-coded content.</li>
+          <li>The API URL is hard-coded for dev (<code>USE_PRODUCTION = false</code>, a LAN IP).</li>
+          <li>Payments and SPARKS AI use raw <code>fetch</code>. There is no error boundary or offline handling. <code>SparksAIScreen.tsx</code> is 3,253 lines.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>New findings from this pass</h4>
+        <ul>
+          <li><strong>The Focus timer never saves a completed session</strong> because of a stale closure. It also drops the subject and stops counting while the app is in the background.</li>
+          <li><strong><code>hydrate()</code> wipes the token on any network error</strong>, and it's reused as a "refresh profile" call after payments and quizzes.</li>
+          <li><strong>Logout doesn't clear the React Query cache</strong>, so the next account on the device can briefly see the previous user's data.</li>
+          <li><strong>Emoji were corrupted to <code>??</code></strong> on the Login, Signup, Subjects and Settings screens.</li>
+          <li>Notification actions navigate to routes that don't exist (<code>FocusTimer</code>, <code>Home</code>, <code>SparksAI</code>).</li>
+          <li><code>app.json</code> sets <code>userInterfaceStyle: "light"</code>, so "system" theme can never resolve to dark.</li>
+          <li>Subjects can't edit attendance or progress, which stay at 100% and 0% forever.</li>
+          <li>Deleting an exam, subject or event has no confirmation. Most mutations fail silently.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn"><strong>Corrections to the earlier review.</strong> Profile editing already exists in <code>ProfileScreen.tsx</code>; only avatar, username and email editing are missing. Todos already have edit and delete confirmation. The web Planner is a different feature (study blocks in <code>localStorage</code>), so the mobile Planner is not counted as a defect.</div>
+  </section>
+
+  <!-- ============ FINDINGS TABLE ============ -->
+  <section id="findings">
+    <div class="section-head">
+      <h2>Missing features and identified issues</h2>
+      <p>All 25 issues and 9 features at a glance. Full details are in the task cards below.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Item</th><th>Type</th><th>Evidence</th><th>Priority</th><th>Proposed solution</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#P1-01">P1-01</a></td><td>Mobile source not under version control</td><td>Risk</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>Commit after the <code>.env</code> fix; pick a remote</td></tr>
+          <tr><td><a href="#P1-02">P1-02</a></td><td><code>.env</code> not ignored, holds AI keys</td><td>Security</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>Ignore it, strip the keys, rotate them, add <code>.env.example</code></td></tr>
+          <tr><td><a href="#P1-03">P1-03</a></td><td>Focus sessions never saved; timer pauses in background</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>End-timestamp timer, refs, AppState resync</td></tr>
+          <tr><td><a href="#P1-04">P1-04</a></td><td><code>hydrate()</code> logs the user out on network errors</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>Clear only on 401; add <code>refreshProfile()</code></td></tr>
+          <tr><td><a href="#P1-05">P1-05</a></td><td>401 leaves the UI logged in</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>Unauthorized handler calls <code>logout()</code></td></tr>
+          <tr><td><a href="#P1-06">P1-06</a></td><td>Logout keeps the previous user's cached data</td><td>Privacy</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>Shared <code>queryClient</code>, cleared on logout and login</td></tr>
+          <tr><td><a href="#P1-07">P1-07</a></td><td>Corrupted characters shown as <code>??</code></td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>Replace with lucide icons; save files as UTF-8</td></tr>
+          <tr><td><a href="#P1-08">P1-08</a></td><td>Hard-coded dev API URL</td><td>Config</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td><code>EXPO_PUBLIC_API_URL</code> plus <code>__DEV__</code> fallback</td></tr>
+          <tr><td><a href="#P1-09">P1-09</a></td><td><code>/api/festivals</code> does not exist</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>Remove the festival UI (recommended), or add a route</td></tr>
+          <tr><td><a href="#P1-10">P1-10</a></td><td>Notification center: fake data, broken routes</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>Build reminders from cached data; fix route names</td></tr>
+          <tr><td><a href="#P1-11">P1-11</a></td><td>Theme not persisted; system dark mode blocked</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>Hydrate preference, Appearance listener, <code>"automatic"</code></td></tr>
+          <tr><td><a href="#P1-12">P1-12</a></td><td>Dead API helpers pointing at missing routes</td><td>Cleanup</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Remove <code>todosApi.reorder</code> and <code>ROUTES.USER</code></td></tr>
+          <tr><td><a href="#F-01">F-01</a></td><td>Forgot password (OTP)</td><td>Feature</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>New 3-step screen using the existing endpoints</td></tr>
+          <tr><td><a href="#F-02">F-02</a></td><td>Delete account</td><td>Feature</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge high">High</span></td><td>Settings danger zone with typed confirmation</td></tr>
+          <tr><td><a href="#F-03">F-03</a></td><td>Legal and support links</td><td>Feature</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>Open the web pages with <code>expo-web-browser</code></td></tr>
+          <tr><td><a href="#F-04">F-04</a></td><td>Revision topics per exam</td><td>Feature</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>Topic board in <code>RevisionScreen</code></td></tr>
+          <tr><td><a href="#F-05">F-05</a></td><td>Edit exams, subjects and events</td><td>Feature</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>Reuse the add modals in edit mode</td></tr>
+          <tr><td><a href="#F-06">F-06</a></td><td>Typing Challenge and leaderboard</td><td>Feature</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>New screen and API module</td></tr>
+          <tr><td><a href="#F-07">F-07</a></td><td>Change account email</td><td>Feature</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Settings row calling <code>PUT /api/auth/email</code></td></tr>
+          <tr><td><a href="#F-08">F-08</a></td><td>Avatar upload and username change</td><td>Feature</td><td><span class="badge ev-decision">Decision</span></td><td><span class="badge low">Low</span></td><td>Optional: <code>expo-image-picker</code></td></tr>
+          <tr><td><a href="#F-09">F-09</a></td><td>Web study tools (CGPA, percentage, age)</td><td>Feature</td><td><span class="badge ev-decision">Decision</span></td><td><span class="badge low">Low</span></td><td>Optional: link to the web tools, or build natively</td></tr>
+          <tr><td><a href="#U-01">U-01</a></td><td>Delete without confirmation (exams, subjects, events)</td><td>UX</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td><code>Alert.alert</code> confirmation, as Settings already does</td></tr>
+          <tr><td><a href="#U-02">U-02</a></td><td>Exam date may shift a day (UTC)</td><td>Bug</td><td><span class="badge ev-likely">Likely</span></td><td><span class="badge medium">Medium</span></td><td>Use <code>format(d, "yyyy-MM-dd")</code></td></tr>
+          <tr><td><a href="#U-03">U-03</a></td><td>Home: dead menu button, hard-coded names, partial refresh</td><td>UX</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Wire or remove the button; neutral fallbacks; refetch all</td></tr>
+          <tr><td><a href="#U-04">U-04</a></td><td>Exams subtitle counts past exams as "upcoming"</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Count only future exams</td></tr>
+          <tr><td><a href="#U-05">U-05</a></td><td>Subjects modal ignores the Android back button</td><td>Bug</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Add <code>onRequestClose</code></td></tr>
+          <tr><td><a href="#U-06">U-06</a></td><td>Settings "Edit" only goes back; white splash in dark mode</td><td>UX</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Open Profile in edit mode; themed splash</td></tr>
+          <tr><td><a href="#E-01">E-01</a></td><td>Mutations fail silently</td><td>Errors</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>Shared error toast via <code>getApiErrorMessage</code></td></tr>
+          <tr><td><a href="#E-02">E-02</a></td><td>No error boundary</td><td>Errors</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td>New <code>ErrorBoundary</code> around the navigator</td></tr>
+          <tr><td><a href="#E-03">E-03</a></td><td>Auth token stored unencrypted</td><td>Security</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td><code>expo-secure-store</code>, with migration</td></tr>
+          <tr><td><a href="#E-04">E-04</a></td><td>Raw <code>fetch</code> bypasses the API client</td><td>Quality</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Move JSON calls to <code>apiPost</code></td></tr>
+          <tr><td><a href="#R-01">R-01</a></td><td>No <code>eas.json</code>; Google sign-in set up for Expo Go only</td><td>Release</td><td><span class="badge ev-investigate">Investigate</span></td><td><span class="badge medium">Medium</span></td><td>EAS profiles; native OAuth client IDs</td></tr>
+          <tr><td><a href="#R-02">R-02</a></td><td>Type check never verified</td><td>Quality</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge medium">Medium</span></td><td><code>typecheck</code> script; fix any errors</td></tr>
+          <tr><td><a href="#R-04">R-04</a></td><td><code>SparksAIScreen.tsx</code> is 3,253 lines</td><td>Quality</td><td><span class="badge ev-confirmed">Confirmed</span></td><td><span class="badge low">Low</span></td><td>Deferred: split by mode after release</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--muted);font-size:.86rem;margin-top:8px">The 25 issues are the P1, U, E and R items above (R-03 is the QA task, not an issue). The 9 features are F-01 to F-09. One more optional improvement, E-05 (offline banner), is in Phase 4.</p>
+  </section>
+
+  <!-- ============ PLAN ============ -->
+  <section id="plan">
+    <div class="section-head">
+      <h2>Phase-wise tasks</h2>
+      <p>Each card lists the issue, current state, required changes, approach, files, dependencies and how to test it. Size is a rough estimate: S is under 2 hours, M is half a day, L is one to two days.</p>
+    </div>
+
+    <div class="filters no-print" role="toolbar" aria-label="Filter tasks">
+      <div class="grp"><span>Priority</span>
+        <button class="btn active" type="button" data-filter-priority="all">All</button>
+        <button class="btn" type="button" data-filter-priority="high">High</button>
+        <button class="btn" type="button" data-filter-priority="medium">Medium</button>
+        <button class="btn" type="button" data-filter-priority="low">Low</button>
+      </div>
+      <div class="grp"><span>Status</span>
+        <button class="btn active" type="button" data-filter-status="all">All</button>
+        <button class="btn" type="button" data-filter-status="open">Open</button>
+        <button class="btn" type="button" data-filter-status="done">Done</button>
+      </div>
+    </div>
+
+    <!-- ===== PHASE 1 ===== -->
+    <div class="phase" data-phase="1">
+      <div class="phase-head"><h3>Phase 1: Critical fixes, security and data integrity</h3><span class="badge high">Do first</span></div>
+      <p class="phase-goal">Goal: a committed, secret-free baseline; sessions and auth state that don't lose data; nothing broken on screen. Everything later depends on the auth fixes (P1-04 to P1-06).</p>
+
+      <article class="task" id="P1-02" data-task="P1-02" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-02 done"><div><div class="task-id">P1-02 · Security</div><div class="task-title">Stop tracking secrets: git-ignore <code>.env</code> and remove the AI keys</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>.gitignore</code> line 34 ignores only <code>.env*.local</code>, so <code>.env</code> is one <code>git add .</code> away from being committed. It holds <code>GROQ_API_KEY</code>, <code>GEMINI_API_KEY</code> and the <code>EXPO_PUBLIC_GROQ_API_KEY</code> and <code>EXPO_PUBLIC_GEMINI_API_KEY</code> copies. Expo inlines any referenced <code>EXPO_PUBLIC_*</code> value into the JS bundle.</dd>
+          <dt>Current status</dt><dd>No file in <code>src/</code> reads these variables. All AI calls go through the backend (<code>/api/ai</code>, <code>/api/study-search/*</code>), so the app needs none of them. <code>local.env</code> is an empty, untracked file.</dd>
+          <dt>Required changes</dt><dd><ul><li>Add <code>.env</code> and <code>local.env</code> to <code>.gitignore</code>.</li><li>Delete all four AI key lines from the mobile <code>.env</code>. Keep only <code>EXPO_PUBLIC_API_URL</code> (P1-08).</li><li>Create <code>.env.example</code> listing the required variable with no value.</li><li>Rotate the Groq and Gemini keys, then update the backend's Netlify environment.</li></ul></dd>
+          <dt>Approach</dt><dd>Config only. Rotate the keys in the provider consoles (Groq, Google AI Studio) and update <code>GROQ_API_KEY</code> and <code>GEMINI_API_KEY</code> on Netlify. Delete the empty <code>local.env</code> (optional).</dd>
+          <dt>Files to modify</dt><dd><code>.gitignore</code>, <code>.env</code></dd>
+          <dt>New files</dt><dd><code>.env.example</code>: documents the variables without secrets.</dd>
+          <dt>Dependencies</dt><dd>None. Blocks P1-01.</dd>
+          <dt>Testing</dt><dd><code>git check-ignore -v .env</code> prints the rule. <code>git status</code> no longer lists <code>.env</code>. SPARKS AI chat still answers (the keys live on the server). The old keys are revoked in both consoles.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-01" data-task="P1-01" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-01 done"><div><div class="task-id">P1-01 · Risk</div><div class="task-title">Put the mobile source under version control</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge ev-decision">Decision: Q1</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The app's own repo has a single <code>Initial commit</code> (<code>f983b2a</code>). <code>src/</code>, <code>assets/logo.jpg</code>, <code>.env</code> and <code>local.env</code> are untracked. <code>App.tsx</code>, <code>app.json</code>, <code>package.json</code> and <code>package-lock.json</code> have uncommitted changes. The parent repo stopped tracking the folder in <code>a577de5</code>, so the code exists only on this disk.</dd>
+          <dt>Current status</dt><dd>The mobile repo has no git remote configured.</dd>
+          <dt>Required changes</dt><dd>Commit the current state as a baseline before any changes, then push to the remote you choose.</dd>
+          <dt>Approach</dt><dd>After P1-02, stage explicit paths (<code>src assets App.tsx app.json package.json package-lock.json .gitignore .env.example</code>) rather than <code>git add .</code>. Commit as "Baseline: mobile app before implementation plan". Add a remote (Q1) and push. Each later phase is its own commit.</dd>
+          <dt>Files to modify</dt><dd>None (git operations only)</dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>Needs P1-02 first.</dd>
+          <dt>Testing</dt><dd><code>git ls-files | grep -E "^\.env$"</code> prints nothing. <code>git status</code> is clean. A fresh clone plus <code>npm install</code> plus <code>npx expo start</code> runs.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-08" data-task="P1-08" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-08 done"><div><div class="task-id">P1-08 · Config</div><div class="task-title">Make the API base URL environment-driven</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>src/utils/constants.ts:10</code> hard-codes <code>USE_PRODUCTION = false</code>. If Metro's host can't be detected, it falls back to <code>http://192.168.1.5:3000</code> on every platform (lines 24-28). A release build would point at a private LAN IP.</dd>
+          <dt>Current status</dt><dd>The Metro host detection works in Expo Go.</dd>
+          <dt>Required changes</dt><dd>Resolve the URL in this order: <code>process.env.EXPO_PUBLIC_API_URL</code>, then the Metro host when <code>__DEV__</code>, then <code>PRODUCTION_URL</code>. Remove the <code>USE_PRODUCTION</code> flag and the hard-coded IP.</dd>
+          <dt>Approach</dt><dd>Edit <code>getBaseUrl()</code> only and keep the exported name <code>API_BASE_URL</code>, so no callers change. Document the variable in <code>.env.example</code>. EAS profiles set it per environment (R-01).</dd>
+          <dt>Files to modify</dt><dd><code>src/utils/constants.ts</code>, <code>.env</code></dd>
+          <dt>New files</dt><dd>None (<code>.env.example</code> comes from P1-02)</dd>
+          <dt>Dependencies</dt><dd>P1-02</dd>
+          <dt>Testing</dt><dd>Expo Go reaches the PC's <code>:3000</code>. With <code>EXPO_PUBLIC_API_URL=https://studysparks.cloud</code> and a Metro restart, login hits production (check the backend logs). A preview build with no variable set uses production.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-04" data-task="P1-04" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-04 done"><div><div class="task-id">P1-04 · Bug</div><div class="task-title"><code>hydrate()</code> logs the user out on network errors</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>src/store/authStore.ts:34-49</code> catches every error from <code>authApi.me()</code> (offline, timeout, 500) and calls <code>tokenStorage.clearAll()</code>, so opening the app without internet logs the user out. <code>hydrate()</code> is also reused to refresh the profile:<ul><li><code>PaymentModal.tsx:154, 234, 267</code></li><li><code>SparksAIScreen.tsx:448, 968, 3130</code></li></ul>A network blip right after a payment or quiz wipes the token while <code>isAuthenticated</code> stays <code>true</code>.</dd>
+          <dt>Current status</dt><dd><code>USER_KEY</code> exists in <code>storage.ts</code> but nothing writes to it.</dd>
+          <dt>Required changes</dt><dd><ul><li>In <code>hydrate()</code>, clear the token only on HTTP 401 or 403, or when the response has <code>user: null</code>.</li><li>On network failure, restore the cached user and profile and stay authenticated.</li><li>Write the user and profile JSON to <code>USER_KEY</code> on login and on every successful <code>me()</code>.</li><li>Add <code>refreshProfile()</code>, which calls <code>me()</code> and updates <code>user</code> and <code>profile</code> without touching the token.</li><li>Replace the six <code>hydrate()</code> calls in PaymentModal and SparksAI with <code>refreshProfile()</code>.</li></ul></dd>
+          <dt>Approach</dt><dd>Use <code>axios.isAxiosError(e) &amp;&amp; e.response?.status</code> to tell a rejected token from a network failure. Keep <code>hydrate()</code> as the start-up call only.</dd>
+          <dt>Files to modify</dt><dd><code>src/store/authStore.ts</code>, <code>src/utils/storage.ts</code>, <code>src/components/PaymentModal.tsx</code>, <code>src/screens/dashboard/SparksAIScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>None. P1-05, P1-06 and E-03 build on it.</dd>
+          <dt>Testing</dt><dd><ul><li>Log in, turn on airplane mode, kill and reopen the app: the user stays logged in and screens show their error state.</li><li>Revoke the token (delete the user or change <code>JWT_SECRET</code> locally): the next launch goes to Login.</li><li>Generate a 10-question quiz: the remaining-trials count updates.</li><li>Complete a test payment: the unlock shows and the user is still logged in.</li></ul></dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-05" data-task="P1-05" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-05 done"><div><div class="task-id">P1-05 · Bug</div><div class="task-title">A 401 clears the token but leaves the UI logged in</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>src/api/client.ts:21-29</code> calls <code>tokenStorage.clearAll()</code> on any 401 but never updates the Zustand store. The dashboard stays visible and every later request fails until the app restarts.</dd>
+          <dt>Current status</dt><dd>The backend also returns 401 for wrong credentials (<code>mobile-login/route.ts:31,41,49</code>, <code>mobile-google*/route.ts</code>), so a naive global logout would fire on a mistyped password.</dd>
+          <dt>Required changes</dt><dd>Add <code>setUnauthorizedHandler(fn)</code> to <code>client.ts</code>. <code>authStore</code> registers a handler that calls <code>logout()</code>. Skip the handler for auth endpoints: <code>/api/auth/mobile-*</code>, <code>/api/auth/forgot-password/*</code> and <code>/api/auth/logout</code>.</dd>
+          <dt>Approach</dt><dd>Registering a callback avoids a circular import, since <code>authStore</code> imports <code>api/auth</code>, which imports <code>client</code>. Guard with an "already logging out" flag so parallel 401s trigger one logout.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/client.ts</code>, <code>src/store/authStore.ts</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>P1-04</dd>
+          <dt>Testing</dt><dd>Invalidate the token server-side, then pull to refresh on Home: the app returns to Login once, with no loop. A wrong password on Login shows the inline error and stays on Login.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-06" data-task="P1-06" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-06 done"><div><div class="task-id">P1-06 · Privacy</div><div class="task-title">Clear the React Query cache on logout and login</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The <code>QueryClient</code> is created inside <code>App.tsx:8</code> and never cleared. <code>logout()</code> only clears the token. With <code>staleTime</code> set to 30-60 seconds, a second account on the same device sees the previous user's todos, exams and analytics until the next refetch.</dd>
+          <dt>Current status</dt><dd>Nothing calls <code>queryClient.clear()</code> anywhere.</dd>
+          <dt>Required changes</dt><dd>Move the client into <code>src/api/queryClient.ts</code> with the same defaults, import it in <code>App.tsx</code>, and call <code>queryClient.clear()</code> in <code>logout()</code> and at the start of <code>login()</code>.</dd>
+          <dt>Approach</dt><dd>A plain module export, so the store can reach it without React context.</dd>
+          <dt>Files to modify</dt><dd><code>App.tsx</code>, <code>src/store/authStore.ts</code></dd>
+          <dt>New files</dt><dd><code>src/api/queryClient.ts</code>: the shared <code>QueryClient</code> instance.</dd>
+          <dt>Dependencies</dt><dd>P1-04</dd>
+          <dt>Testing</dt><dd>Log in as A and open Todos and Exams. Sign out and log in as B: B's lists appear immediately and A's never flash.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-03" data-task="P1-03" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-03 done"><div><div class="task-id">P1-03 · Bug</div><div class="task-title">Focus timer: completed sessions not saved; timer pauses in the background</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><ul>
+            <li><strong>Stale closure:</strong> the <code>setInterval</code> callback in <code>startTimer()</code> (<code>FocusTimerScreen.tsx:107-116</code>) holds the <code>stop</code> function from the render where Start was pressed. At zero it calls that old <code>stop(true)</code>, whose <code>seconds</code> is still the starting value, so <code>elapsed</code> is 0 and <code>saveMut.mutate</code> (line 59) is skipped. A session run from the start is never saved; a resumed one saves only the minutes before the pause.</li>
+            <li><strong>Subject dropped:</strong> the subject input (state at line 30) is never sent in the payload.</li>
+            <li><strong>No background handling:</strong> <code>AppState</code> is imported (line 2) but unused. JS timers stop while the phone is locked, so the countdown stalls.</li>
+            <li><strong>Side effect in an updater:</strong> <code>stop()</code> is called inside the <code>setSeconds</code> updater.</li>
+            <li><strong>Stale Home and Analytics:</strong> on success only <code>["focus"]</code> is invalidated, but those screens read <code>["analytics"]</code>.</li>
+          </ul></dd>
+          <dt>Current status</dt><dd>The UI, modes, presets, auto-start and nudges all work. Only the timing and saving logic is wrong.</dd>
+          <dt>Required changes</dt><dd>Rewrite the timing logic and keep the UI as it is.</dd>
+          <dt>Approach</dt><dd><ol>
+            <li>Keep <code>endAtRef</code> (an epoch ms timestamp) and <code>pausedRemainingRef</code>.</li>
+            <li>Tick every 1 second with <code>remaining = max(0, ceil((endAt - Date.now()) / 1000))</code>.</li>
+            <li>Detect completion in a <code>useEffect</code> watching <code>remaining === 0 &amp;&amp; running</code>, not inside the updater.</li>
+            <li>Keep <code>mode</code>, <code>sessionCount</code>, <code>autoStart</code> and <code>subject</code> in refs so callbacks read current values.</li>
+            <li>Recompute on <code>AppState</code> <code>"active"</code>. If the session ended while in the background, complete it once.</li>
+            <li>Save <code>{ duration, completed, type: "focus", subject: subject.trim() || undefined }</code>. On manual stop or skip, save the elapsed minutes if at least 1.</li>
+            <li>Invalidate <code>["focus"]</code> and <code>["analytics"]</code>.</li>
+          </ol></dd>
+          <dt>Files to modify</dt><dd><code>src/screens/dashboard/FocusTimerScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>None. A completion alert while backgrounded would need <code>expo-notifications</code>, which was removed on purpose, so it's out of scope.</dd>
+          <dt>Testing</dt><dd><ul><li>A 1-minute custom session completes: a <code>POST /api/focus-session</code> shows in the backend log, and Home's "today" minutes and Analytics' "This Week" rise.</li><li>Lock the phone for 30 seconds mid-session: the remaining time is correct on unlock.</li><li>Pause and resume: the saved duration matches the actual focus time.</li><li>Skip after 2 minutes: 2 minutes are saved.</li><li>Enter a subject: it appears on the saved session.</li><li>Auto-start: the break follows automatically.</li></ul></dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-07" data-task="P1-07" data-priority="high" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-07 done"><div><div class="task-id">P1-07 · Bug</div><div class="task-title">Replace corrupted characters shown as <code>??</code></div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>Emoji were lost in an encoding conversion and now render as question marks:<ul>
+            <li>Password show/hide toggle: <code>LoginScreen.tsx:113</code>, <code>SignupScreen.tsx:115</code></li>
+            <li>Subjects empty-state icon (<code>SubjectsScreen.tsx:62</code>), delete button (<code>:75</code>) and modal close (<code>:96</code>)</li>
+            <li>Username fallback in <code>SettingsScreen.tsx:53</code></li>
+            <li>Garbled comments in <code>useGoogleAuth.ts</code></li>
+          </ul></dd>
+          <dt>Current status</dt><dd>Other screens already use <code>lucide-react-native</code> icons.</dd>
+          <dt>Required changes</dt><dd>Use <code>Eye</code>/<code>EyeOff</code>, <code>Trash2</code>, <code>X</code> and <code>BookOpen</code> from lucide. Use a plain <code>"-"</code> as the fallback text. Add an accessibility label to each icon button.</dd>
+          <dt>Approach</dt><dd>Save the files as UTF-8 (the workspace <code>.vscode</code> settings should pin <code>files.encoding</code>). Afterwards, grep <code>src</code> for <code>"??"</code> and U+FFFD to confirm none are left.</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/auth/LoginScreen.tsx</code>, <code>src/screens/auth/SignupScreen.tsx</code>, <code>src/screens/dashboard/SubjectsScreen.tsx</code>, <code>src/screens/settings/SettingsScreen.tsx</code>, <code>src/hooks/useGoogleAuth.ts</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>None</dd>
+          <dt>Testing</dt><dd>Check visually on Login, Signup, Subjects (empty and populated, plus the add modal) and Settings, in light and dark themes.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-11" data-task="P1-11" data-priority="medium" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-11 done"><div><div class="task-id">P1-11 · Bug</div><div class="task-title">Persist the theme and support system dark mode</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><ul><li><code>preferences.hydrate()</code> (<code>storage.ts:49</code>) is never called, and <code>appStore</code> always starts with <code>"system"</code>, so a dark choice is lost on restart.</li><li><code>app.json</code> sets <code>"userInterfaceStyle": "light"</code>, so <code>Appearance.getColorScheme()</code> always reports light.</li><li>There is no <code>Appearance</code> change listener.</li><li>The Settings switch offers only light or dark.</li></ul></dd>
+          <dt>Current status</dt><dd><code>setColorScheme</code> already writes <code>prefs_colorScheme</code>.</dd>
+          <dt>Required changes</dt><dd><ul><li>Set <code>app.json</code> to <code>"userInterfaceStyle": "automatic"</code>.</li><li>Add <code>appStore.hydrate()</code>: read the saved scheme and register <code>Appearance.addChangeListener</code>, which updates <code>resolvedScheme</code> while the scheme is <code>"system"</code>.</li><li>Call it in <code>AppNavigator</code> together with the auth <code>hydrate()</code>, before the splash ends.</li><li>Replace the Settings switch with a Light / Dark / System segmented control.</li></ul></dd>
+          <dt>Approach</dt><dd>Small store change. Reuse the existing <code>preferences</code> helper.</dd>
+          <dt>Files to modify</dt><dd><code>app.json</code>, <code>src/store/appStore.ts</code>, <code>src/utils/storage.ts</code>, <code>src/navigation/AppNavigator.tsx</code>, <code>src/screens/settings/SettingsScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>None. Changing <code>userInterfaceStyle</code> takes effect after a rebuild or app restart.</dd>
+          <dt>Testing</dt><dd>Choose Dark, kill the app and reopen: it's still dark. Choose System and toggle the OS dark mode: the app follows live.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-09" data-task="P1-09" data-priority="medium" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-09 done"><div><div class="task-id">P1-09 · Bug</div><div class="task-title">Calendar calls the non-existent <code>/api/festivals</code></div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge ev-decision">Decision: Q3</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>src/api/events.ts:25</code> requests <code>/api/festivals?year=</code>. No such route exists under <code>src/app/api</code>, and the web app has no festival feature. The query fails (with one retry), so festival markers never appear.</dd>
+          <dt>Current status</dt><dd>The festival UI is wired at <code>CalendarScreen.tsx:84-123</code>.</dd>
+          <dt>Required changes</dt><dd><strong>Recommended:</strong> remove the festival query, the API method and the festival markers. <strong>Alternative:</strong> add a backend route with a static holiday list (one new backend file plus yearly data upkeep).</dd>
+          <dt>Approach</dt><dd>Delete <code>eventsApi.festivals</code>, the <code>FestivalHoliday</code> type, the query, and the <code>hasFestivals</code> and <code>selectedFestivals</code> rendering.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/events.ts</code>, <code>src/screens/dashboard/CalendarScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None (or <code>src/app/api/festivals/route.ts</code> in the backend for the alternative)</dd>
+          <dt>Dependencies</dt><dd>Q3</dd>
+          <dt>Testing</dt><dd>Open Calendar: no 404 in the backend logs. Exam and event markers still show. Moving between months works.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-10" data-task="P1-10" data-priority="medium" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-10 done"><div><div class="task-id">P1-10 · Bug</div><div class="task-title">Notification center: hard-coded content and broken navigation</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge ev-decision">Decision: Q4</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><ul><li><code>NotificationCenterModal.tsx:41-87</code> shows a fixed list ("10m ago", "360 minutes remaining") whatever the user's real data is.</li><li>The actions call <code>nav.navigate("FocusTimer" | "Home" | "SparksAI")</code> (<code>HomeScreen.tsx:521</code>). Those routes don't exist (the real ones are <code>FocusTab</code>, <code>HomeMain</code> and <code>SparksAITab</code>), so 3 of the 4 buttons do nothing.</li></ul></dd>
+          <dt>Current status</dt><dd>The modal UI, "mark all read" and "clear" work on local state.</dd>
+          <dt>Required changes</dt><dd>Build the list from data React Query already caches, so no new endpoints are needed:<ul><li>exams within 3 days (<code>["exams"]</code>)</li><li>todos due today or overdue (<code>["todos"]</code>)</li><li>minutes left on the daily goal (<code>["analytics"]</code> <code>stats.focusTodayMinutes</code> against <code>profile.targetHours</code>)</li><li>study streak</li></ul>Map the actions to real routes and show an unread dot on the Home bell.</dd>
+          <dt>Approach</dt><dd>Call <code>useQuery</code> with the existing keys inside the modal, which reuses the cache. Derive items with <code>useMemo</code>. Keep read and cleared state for the session; persisting dismissed IDs is optional.</dd>
+          <dt>Files to modify</dt><dd><code>src/components/notifications/NotificationCenterModal.tsx</code>, <code>src/screens/dashboard/HomeScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>Q4 (keep and derive from data, or remove the bell)</dd>
+          <dt>Testing</dt><dd>Add an exam for tomorrow: a reminder appears. Tap each action: the right screen opens. With no pending items: "All caught up!".</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="P1-12" data-task="P1-12" data-priority="low" data-phase="1">
+        <div class="task-head"><input type="checkbox" aria-label="Mark P1-12 done"><div><div class="task-id">P1-12 · Cleanup</div><div class="task-title">Remove dead API helpers that point at missing routes</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>todosApi.reorder</code> (<code>todos.ts:21</code>) posts to <code>/api/todos/reorder</code>, which doesn't exist (only <code>todos/[id]</code> with PUT and DELETE). <code>ROUTES.USER</code> (<code>/api/user</code>) has no route. Neither is used today.</dd>
+          <dt>Current status</dt><dd><code>ROUTES.TYPING</code> is also unused but becomes used in F-06.</dd>
+          <dt>Required changes</dt><dd>Remove <code>reorder</code> and <code>ROUTES.USER</code>. Keep <code>ROUTES.TYPING</code>.</dd>
+          <dt>Approach</dt><dd>Delete them and run the type check.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/todos.ts</code>, <code>src/utils/constants.ts</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>R-02 (type check)</dd>
+          <dt>Testing</dt><dd><code>npm run typecheck</code> passes. A grep finds no references.</dd>
+        </dl></div>
+      </article>
+    </div>
+
+    <!-- ===== PHASE 2 ===== -->
+    <div class="phase" data-phase="2">
+      <div class="phase-head"><h3>Phase 2: Missing features</h3><span class="badge medium">After Phase 1</span></div>
+      <p class="phase-goal">Goal: match the web app where users need it. Store-required items come first (F-01, F-02, F-03), then the features students use daily. Every endpoint below already exists and accepts the mobile Bearer token.</p>
+
+      <article class="task" id="F-01" data-task="F-01" data-priority="high" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-01 done"><div><div class="task-id">F-01 · Feature</div><div class="task-title">Forgot password (email OTP)</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>Login has no recovery path, so a user who forgets their password is locked out.</dd>
+          <dt>Current status</dt><dd>The backend is complete:<ul><li><code>POST /api/auth/forgot-password/request {email}</code> returns a generic message and enforces a 60-second resend window.</li><li><code>POST .../verify {email, otp}</code> takes a 6-digit OTP, allows 5 attempts with a 10-minute TTL, and returns <code>{resetToken}</code>.</li><li><code>POST .../reset {resetToken, password, confirmPassword}</code> accepts passwords of 6-72 characters.</li></ul>Emails are sent through Brevo, which needs <code>BREVO_API_KEY</code> and <code>RESET_EMAIL_FROM_EMAIL</code> on the backend.</dd>
+          <dt>Required changes</dt><dd>A new screen with three steps (email, OTP, new password), then a success toast and a return to Login. Add a "Forgot password?" link under the password field on Login.</dd>
+          <dt>Approach</dt><dd>One screen with local <code>step</code> state. Reuse <code>Input</code>, <code>Button</code> and <code>getApiErrorMessage</code> and the Login card styling. Add a resend button with a 60-second countdown. Validate on the client to mirror the server schemas: email regex, <code>^\d{6}$</code>, 6-72 characters, matching passwords. These routes are excluded from the 401 handler (P1-05).</dd>
+          <dt>Files to modify</dt><dd><code>src/api/auth.ts</code> (<code>requestReset</code>, <code>verifyOtp</code>, <code>resetPassword</code>), <code>src/utils/constants.ts</code> (3 routes), <code>src/navigation/AuthNavigator.tsx</code> (<code>ForgotPassword</code> route and type), <code>src/screens/auth/LoginScreen.tsx</code> (link)</dd>
+          <dt>New files</dt><dd><code>src/screens/auth/ForgotPasswordScreen.tsx</code>: the three-step reset flow.</dd>
+          <dt>Dependencies</dt><dd>P1-05, P1-07, and the backend email env vars</dd>
+          <dt>Testing</dt><dd><ul><li>A known email receives an OTP.</li><li>An unknown email shows the same generic message.</li><li>A wrong OTP shows "Invalid or expired OTP".</li><li>The sixth attempt is rejected.</li><li>Mismatched passwords are blocked.</li><li>After a reset, the old password fails and the new one logs in.</li></ul></dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-02" data-task="F-02" data-priority="high" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-02 done"><div><div class="task-id">F-02 · Feature</div><div class="task-title">Delete account from the app</div><div class="task-badges"><span class="badge high">High</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>There is no way to delete an account in the app. Apple (guideline 5.1.1(v)) and Google Play both require in-app deletion for apps that let users create accounts.</dd>
+          <dt>Current status</dt><dd><code>DELETE /api/auth/delete-account</code> requires the body <code>{confirm: true}</code> and cascade-deletes all of the user's data. The web Settings page already uses it.</dd>
+          <dt>Required changes</dt><dd>A Danger Zone card in Settings with a "Delete account" button. A modal explains what gets deleted and requires typing the username. Then call the API, run <code>logout()</code>, which clears the cache (P1-06), and show a toast.</dd>
+          <dt>Approach</dt><dd><code>authApi.deleteAccount = () =&gt; apiDelete(ROUTES.DELETE_ACCOUNT, { data: { confirm: true } })</code>. axios sends the DELETE body through the <code>data</code> config. Disable the button while the request is pending.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/auth.ts</code>, <code>src/utils/constants.ts</code>, <code>src/screens/settings/SettingsScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>P1-05, P1-06</dd>
+          <dt>Testing</dt><dd>On a throwaway account with some data, deleting returns to the auth screens. Logging in again fails. The web app confirms the account is gone. Cancel and a wrong username do nothing.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-03" data-task="F-03" data-priority="medium" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-03 done"><div><div class="task-id">F-03 · Feature</div><div class="task-title">Legal and support links</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The app links to no privacy policy, terms, contact or FAQ page. App Store review expects a privacy policy reachable from inside the app.</dd>
+          <dt>Current status</dt><dd>The web app has <code>/privacy-policy</code>, <code>/terms</code>, <code>/contact</code> and <code>/faq</code>. <code>expo-web-browser</code> is already installed.</dd>
+          <dt>Required changes</dt><dd>An "About &amp; Support" section in Settings that opens those pages in an in-app browser. Add "By signing up you agree to the Terms and Privacy Policy" links on Signup.</dd>
+          <dt>Approach</dt><dd>Add a <code>LEGAL_URLS</code> map built from <code>WEB_APP_URL</code> in <code>constants.ts</code>, and open each with <code>WebBrowser.openBrowserAsync</code>.</dd>
+          <dt>Files to modify</dt><dd><code>src/utils/constants.ts</code>, <code>src/screens/settings/SettingsScreen.tsx</code>, <code>src/screens/auth/SignupScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>P1-08 (production URL)</dd>
+          <dt>Testing</dt><dd>Each link opens the right page on studysparks.cloud, and closing the browser returns to the app.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-05" data-task="F-05" data-priority="medium" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-05 done"><div><div class="task-id">F-05 · Feature</div><div class="task-title">Edit exams, subjects and calendar events</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">L</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>Exams, subjects and events can only be created and deleted. Subjects are created with <code>attendance: 100</code> and <code>progress: 0</code> (<code>SubjectsScreen.tsx:35</code>), and nothing in the UI can change them, so those numbers are meaningless.</dd>
+          <dt>Current status</dt><dd><code>examsApi.update</code> and <code>subjectsApi.update</code> exist but are unused. The backend has <code>PUT /api/exams/:id</code>, <code>PUT /api/subjects/:id</code> (credits 1-10, attendance and progress 0-100) and <code>PUT /api/events/:id</code> (title, date, time, description, color). <code>eventsApi</code> has no <code>update</code>.</dd>
+          <dt>Required changes</dt><dd><ul><li>Turn each add modal into an add/edit modal.</li><li>Add an Edit item to the exam card menu.</li><li>Make subject cards tappable to edit, with attendance and progress steppers or sliders (<code>@react-native-community/slider</code> is already installed).</li><li>Add edit to the calendar event row.</li><li>Add <code>eventsApi.update</code>.</li><li>Validate credits at 1-10 on the client.</li></ul></dd>
+          <dt>Approach</dt><dd>Follow the edit pattern in <code>TodosScreen</code> (<code>editingTodo</code> state with a prefilled form). Invalidate the matching list key and <code>["analytics"]</code>. Once an exam has revision topics, the server recalculates its progress, so hide or disable the manual slider for that exam (F-04).</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/dashboard/ExamsScreen.tsx</code>, <code>src/screens/dashboard/SubjectsScreen.tsx</code>, <code>src/screens/dashboard/CalendarScreen.tsx</code>, <code>src/api/events.ts</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>U-01 and E-01 touch the same files, so do them in the same pass.</dd>
+          <dt>Testing</dt><dd>Edit each field on each entity and confirm it persists after pull-to-refresh and on the web. Credits of 11 are blocked on the client. Subject attendance shows on Home and Analytics.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-04" data-task="F-04" data-priority="medium" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-04 done"><div><div class="task-id">F-04 · Feature</div><div class="task-title">Revision topics per exam</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The mobile Revision screen is read-only: a countdown, a progress bar and a canned tip (<code>RevisionScreen.tsx</code>). The web version has a topic board.</dd>
+          <dt>Current status</dt><dd>The backend provides <code>GET</code> and <code>POST /api/exams/:id/revision-topics</code> (up to 5 per exam; title up to 200 characters; status <code>not-started | in-progress | revised | mastered</code>; optional <code>targetDate</code>; <code>estimatedMinutes</code> 5-600, default 45). It also provides <code>PUT</code> and <code>DELETE .../:topicId</code>. The server recalculates <code>exam.progress</code> with weights of 0, 35, 75 and 100.</dd>
+          <dt>Required changes</dt><dd>Make each exam card expandable to show its topics, each with a status chip (tap to choose a status). Add an inline "Add topic" field, disabled at 5 with an explanation. Delete a topic with confirmation.</dd>
+          <dt>Approach</dt><dd>Add a <code>RevisionTopic</code> type and <code>listTopics</code>, <code>createTopic</code>, <code>updateTopic</code> and <code>deleteTopic</code> to <code>examsApi</code>. Fetch topics only for the expanded exam (<code>["revision-topics", examId]</code>, <code>enabled: expanded</code>) to avoid one request per exam. After each mutation, invalidate the topics key and <code>["exams"]</code> so progress refreshes.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/exams.ts</code>, <code>src/screens/dashboard/RevisionScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None (kept in <code>exams.ts</code> because topics belong to the exam resource)</dd>
+          <dt>Dependencies</dt><dd>E-01 (error toasts, including the server's 5-topic limit message)</dd>
+          <dt>Testing</dt><dd>Add 5 topics; the 6th is blocked and shows the server's message. Changing a status updates the exam's progress on the Revision, Exams and Home screens. The topics also appear on the web.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-06" data-task="F-06" data-priority="medium" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-06 done"><div><div class="task-id">F-06 · Feature</div><div class="task-title">Typing Challenge and leaderboard</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">L</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The web app has a Typing Challenge (<code>typing-challenge.tsx</code>, with 12 prompts across easy, medium and hard). Mobile has only the unused constant <code>ROUTES.TYPING</code>.</dd>
+          <dt>Current status</dt><dd><code>GET /api/typing-leaderboard?difficulty=</code> returns <code>{top, recent, mine}</code>. <code>POST</code> takes <code>{difficulty, promptTitle, wpm, accuracy, mistakes, score, durationSec}</code>; wpm is capped at 400 and score at 100,000.</dd>
+          <dt>Required changes</dt><dd>A new screen with:<ul><li>difficulty tabs</li><li>the prompt text with per-character correct and incorrect colouring</li><li>a hidden <code>TextInput</code> capturing keystrokes</li><li>a timer that starts on the first key</li><li>a results card with WPM, accuracy, mistakes and score</li><li>a submit step, then a leaderboard (top 10 plus your rank)</li></ul>Register the screen in the Home stack and add a Home shortcut.</dd>
+          <dt>Approach</dt><dd>Use the same prompts and the same WPM, accuracy and score formulas as the web page so results are comparable across platforms. Keep the prompts as a constant inside the screen file. Disable autocorrect, autocapitalise and spell-check on the input.</dd>
+          <dt>Files to modify</dt><dd><code>src/navigation/DashboardNavigator.tsx</code> (HomeStack route), <code>src/screens/dashboard/HomeScreen.tsx</code> (shortcut)</dd>
+          <dt>New files</dt><dd><code>src/screens/dashboard/TypingChallengeScreen.tsx</code>: the challenge UI. <code>src/api/typing.ts</code>: leaderboard <code>get</code> and <code>submit</code>, following the one-module-per-resource pattern (<code>focus.ts</code>, <code>exams.ts</code>).</dd>
+          <dt>Dependencies</dt><dd>None new</dd>
+          <dt>Testing</dt><dd>Finish a run on each difficulty: the result saves (201) and shows on the leaderboard and on the web leaderboard. Mistakes are counted correctly. Leaving mid-run doesn't submit. Long prompts don't overflow on a 360 dp-wide phone.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-07" data-task="F-07" data-priority="low" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-07 done"><div><div class="task-id">F-07 · Feature</div><div class="task-title">Change account email</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>Settings shows the email but can't change it, and password reset (F-01) depends on a correct email.</dd>
+          <dt>Current status</dt><dd><code>PUT /api/auth/email {email}</code> returns 409 if the email is taken. Signup already requires an email; older or web accounts might not have one (assumption A4).</dd>
+          <dt>Required changes</dt><dd>Make the Email row in Settings tappable to open an edit modal. Save, update the <code>user</code> in the store, and show 409 errors inline.</dd>
+          <dt>Approach</dt><dd><code>authApi.updateEmail</code>. Reuse the <code>Input</code> component.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/auth.ts</code>, <code>src/screens/settings/SettingsScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>P1-04 (store update)</dd>
+          <dt>Testing</dt><dd>A valid new email saves and shows. A duplicate shows "already used". Forgot password works with the new email.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-08" data-task="F-08" data-priority="low" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-08 done"><div><div class="task-id">F-08 · Optional feature</div><div class="task-title">Avatar upload and username change</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-decision">Decision: Q5</span><span class="badge opt">Optional</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The web profile supports a photo; mobile shows initials only. The profile API also accepts <code>username</code>, but mobile can't change it.</dd>
+          <dt>Current status</dt><dd><code>PUT /api/profile</code> accepts an <code>avatar</code> string of up to 200,000 characters (a data URL) and a <code>username</code> (3-20 characters, <code>[a-zA-Z0-9_]</code>, 409 if taken). <code>Avatar.tsx</code> already accepts a <code>uri</code>.</dd>
+          <dt>Required changes</dt><dd>Pick an image, resize it to about 256 px, convert it to a JPEG data URL under 150 KB, and save it. Add a username field to the profile edit form.</dd>
+          <dt>Approach</dt><dd><code>expo-image-picker</code> with <code>quality</code> and <code>base64</code>, plus <code>expo-image-manipulator</code> for resizing.</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/settings/ProfileScreen.tsx</code>, <code>src/api/profile.ts</code>, <code>package.json</code>, <code>app.json</code> (photo permission text)</dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>New packages: <code>expo-image-picker</code>, <code>expo-image-manipulator</code></dd>
+          <dt>Testing</dt><dd>Upload a large photo: it saves under the limit and shows on Profile, Settings and the web. Denying permission shows guidance. A taken username shows the 409 message.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="F-09" data-task="F-09" data-priority="low" data-phase="2">
+        <div class="task-head"><input type="checkbox" aria-label="Mark F-09 done"><div><div class="task-id">F-09 · Optional feature</div><div class="task-title">Web study tools (CGPA, percentage, age calculator)</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-decision">Decision: Q5</span><span class="badge opt">Optional</span><span class="badge size">S-M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The web app has <code>/tools/cgpa-calculator</code>, <code>percentage-calculator</code>, <code>age-calculator</code>, <code>pdf-formatter</code> and <code>pomodoro-timer</code>. Mobile already covers Pomodoro (Focus), a calculator and PDF generation (SPARKS AI).</dd>
+          <dt>Current status</dt><dd>These are public SEO pages, not dashboard features.</dd>
+          <dt>Required changes</dt><dd><strong>Recommended:</strong> add "More tools" links in Settings that open the web pages, at size S. <strong>Alternative:</strong> build a native CGPA calculator inside <code>CalculatorModal</code>, at size M.</dd>
+          <dt>Approach</dt><dd>Reuse the <code>LEGAL_URLS</code> pattern from F-03.</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/settings/SettingsScreen.tsx</code>, <code>src/utils/constants.ts</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>F-03</dd>
+          <dt>Testing</dt><dd>Each link opens the right tool.</dd>
+        </dl></div>
+      </article>
+    </div>
+
+    <!-- ===== PHASE 3 ===== -->
+    <div class="phase" data-phase="3">
+      <div class="phase-head"><h3>Phase 3: Improve existing functionality and UX</h3><span class="badge medium">Alongside Phase 2</span></div>
+      <p class="phase-goal">Goal: fix the small correctness and polish issues in screens already being edited in Phase 2, so each file is touched once.</p>
+
+      <article class="task" id="U-01" data-task="U-01" data-priority="medium" data-phase="3">
+        <div class="task-head"><input type="checkbox" aria-label="Mark U-01 done"><div><div class="task-id">U-01 · UX</div><div class="task-title">Confirm before deleting exams, subjects and events</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>One tap deletes permanently:<ul><li>exam card menu (<code>ExamsScreen.tsx:95</code>)</li><li>subject icon (<code>SubjectsScreen.tsx:74</code>)</li><li>calendar event trash icon (<code>CalendarScreen.tsx:314</code>)</li></ul></dd>
+          <dt>Current status</dt><dd>Todos already confirm deletion (<code>confirmDeleteTodo</code>), and Sign Out uses <code>Alert.alert</code>.</dd>
+          <dt>Required changes</dt><dd>Show an <code>Alert.alert</code> confirmation naming the item before calling the delete mutation.</dd>
+          <dt>Approach</dt><dd>Same pattern as <code>handleLogout</code> in Settings. Done in the same edit as F-05.</dd>
+          <dt>Files to modify</dt><dd><code>ExamsScreen.tsx</code>, <code>SubjectsScreen.tsx</code>, <code>CalendarScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>F-05</dd>
+          <dt>Testing</dt><dd>Cancel keeps the item. Delete removes it on mobile and on the web.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="U-02" data-task="U-02" data-priority="medium" data-phase="3">
+        <div class="task-head"><input type="checkbox" aria-label="Mark U-02 done"><div><div class="task-id">U-02 · Bug</div><div class="task-title">Exam date may be saved as the previous day</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-likely">Likely</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>ExamsScreen.tsx:166</code> stores <code>selectedDate.toISOString().split("T")[0]</code>, which is the UTC date. In India (UTC+5:30), picking a date before 05:30 local time, or any picker that returns local midnight, saves the previous day.</dd>
+          <dt>Current status</dt><dd><code>CalendarScreen.tsx:382</code> already uses <code>format(selectedDate, "yyyy-MM-dd")</code> correctly.</dd>
+          <dt>Required changes</dt><dd>Use <code>format(selectedDate, "yyyy-MM-dd")</code> from date-fns, the same as Calendar.</dd>
+          <dt>Approach</dt><dd>A one-line change, plus a check of the edit flow added in F-05.</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/dashboard/ExamsScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>F-05</dd>
+          <dt>Testing</dt><dd>On a device set to IST, pick a date with the phone clock before 05:30 (or set the device time). The saved date matches the picked date on the Exams, Calendar and web screens.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="U-03" data-task="U-03" data-priority="low" data-phase="3">
+        <div class="task-head"><input type="checkbox" aria-label="Mark U-03 done"><div><div class="task-id">U-03 · UX</div><div class="task-title">Home: dead menu button, hard-coded names, partial refresh</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><ul><li>The menu button (<code>HomeScreen.tsx:148-153</code>) has no <code>onPress</code>.</li><li>The fallback names are the developer's: <code>"Jayesh"</code> (<code>:184</code>) and <code>"JS"</code> (<code>:172</code>, and <code>ProfileScreen.tsx:110</code>).</li><li>Pull to refresh refetches only analytics, not todos, exams or subjects.</li></ul></dd>
+          <dt>Current status</dt><dd>The Home layout and shortcuts work.</dd>
+          <dt>Required changes</dt><dd>Point the menu button at Settings, or remove it. Use <code>"Student"</code> and <code>"?"</code> as fallbacks, matching <code>Avatar.tsx</code>. On refresh, refetch all four Home queries with <code>Promise.all</code>.</dd>
+          <dt>Approach</dt><dd>Small edits.</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/dashboard/HomeScreen.tsx</code>, <code>src/screens/settings/ProfileScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>None</dd>
+          <dt>Testing</dt><dd>Add a todo on the web, then pull to refresh on mobile: it appears. The menu button does something or is gone.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="U-04" data-task="U-04" data-priority="low" data-phase="3">
+        <div class="task-head"><input type="checkbox" aria-label="Mark U-04 done"><div><div class="task-id">U-04 · Bug</div><div class="task-title">Exams header counts past exams as "upcoming"</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><code>ExamsScreen.tsx:214</code> shows <code>${exams.length} upcoming</code> using every exam, including past ones.</dd>
+          <dt>Current status</dt><dd>The list shows all exams sorted by date.</dd>
+          <dt>Required changes</dt><dd>Count with <code>daysUntil(e.date) &gt;= 0</code>. Optionally group past exams under a "Completed" header.</dd>
+          <dt>Approach</dt><dd>Reuse <code>daysUntil</code> from <code>utils/date.ts</code>.</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/dashboard/ExamsScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>F-05 (same file)</dd>
+          <dt>Testing</dt><dd>With 1 past and 2 future exams, the header reads "2 upcoming".</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="U-05" data-task="U-05" data-priority="low" data-phase="3">
+        <div class="task-head"><input type="checkbox" aria-label="Mark U-05 done"><div><div class="task-id">U-05 · Bug</div><div class="task-title">The Android back button doesn't close modals</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The Subjects add modal (<code>SubjectsScreen.tsx:91</code>), the Todos edit modal (<code>TodosScreen.tsx:332</code>) and the notification modal have no <code>onRequestClose</code>, so the hardware back button does nothing.</dd>
+          <dt>Current status</dt><dd>The Exams modal already handles it (<code>ExamsScreen.tsx:232</code>).</dd>
+          <dt>Required changes</dt><dd>Add <code>onRequestClose</code> to every <code>Modal</code> without one.</dd>
+          <dt>Approach</dt><dd>Grep for <code>&lt;Modal</code> and fix each one.</dd>
+          <dt>Files to modify</dt><dd><code>SubjectsScreen.tsx</code>, <code>TodosScreen.tsx</code>, <code>NotificationCenterModal.tsx</code> (all in the change list already)</dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>None</dd>
+          <dt>Testing</dt><dd>On Android, open each modal and press back: it closes.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="U-06" data-task="U-06" data-priority="low" data-phase="3">
+        <div class="task-head"><input type="checkbox" aria-label="Mark U-06 done"><div><div class="task-id">U-06 · UX</div><div class="task-title">Settings "Edit" only goes back; white splash in dark mode</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The Edit chip in Settings calls <code>nav.goBack()</code> (<code>SettingsScreen.tsx:90</code>) instead of opening edit mode. The splash background is fixed at <code>#FFFFFF</code> (<code>AppNavigator.tsx:22</code>) even in dark mode.</dd>
+          <dt>Current status</dt><dd>ProfileScreen already has an <code>editing</code> state.</dd>
+          <dt>Required changes</dt><dd>Navigate to <code>ProfileMain</code> with <code>{ edit: true }</code> and have ProfileScreen read it. Use the theme background for the splash container.</dd>
+          <dt>Approach</dt><dd>Add <code>ProfileMain: { edit?: boolean } | undefined</code> to <code>ProfileStackParamList</code>.</dd>
+          <dt>Files to modify</dt><dd><code>SettingsScreen.tsx</code>, <code>ProfileScreen.tsx</code>, <code>DashboardNavigator.tsx</code> (param type), <code>AppNavigator.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>P1-11</dd>
+          <dt>Testing</dt><dd>Tapping Edit opens the profile form. A dark-mode launch has no white flash.</dd>
+        </dl></div>
+      </article>
+    </div>
+
+    <!-- ===== PHASE 4 ===== -->
+    <div class="phase" data-phase="4">
+      <div class="phase-head"><h3>Phase 4: Edge cases and error handling</h3><span class="badge medium">After Phases 1-3</span></div>
+      <p class="phase-goal">Goal: failures are visible and recoverable, a render crash shows a fallback instead of a blank screen, and the auth token is stored securely.</p>
+
+      <article class="task" id="E-01" data-task="E-01" data-priority="medium" data-phase="4">
+        <div class="task-head"><input type="checkbox" aria-label="Mark E-01 done"><div><div class="task-id">E-01 · Errors</div><div class="task-title">Surface mutation failures</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>Only 6 screens mention <code>onError</code> or a toast at all, and most mutations ignore failure:<ul><li>profile update (<code>ProfileScreen.tsx:54</code>)</li><li>todo update and delete</li><li>exam, subject and event delete</li><li>event create</li></ul>Optimistic creates in Exams and Subjects roll back silently, so the item just disappears.</dd>
+          <dt>Current status</dt><dd><code>getApiErrorMessage</code> and <code>react-native-toast-message</code> are already set up.</dd>
+          <dt>Required changes</dt><dd>Add an <code>onError</code> that shows <code>Toast.show({ type: "error", text1, text2: getApiErrorMessage(e) })</code> to every mutation. Show a retry state when a list query fails (<code>isError</code>).</dd>
+          <dt>Approach</dt><dd>Set a default <code>mutations.onError</code> on the shared <code>queryClient</code> (P1-06) that shows the toast, and override it where a screen shows errors inline (Login, Signup, Forgot password). This covers every mutation without editing each one.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/queryClient.ts</code> (new in P1-06), <code>ProfileScreen.tsx</code>, <code>TodosScreen.tsx</code>, <code>ExamsScreen.tsx</code>, <code>SubjectsScreen.tsx</code>, <code>CalendarScreen.tsx</code> (retry states)</dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>P1-06</dd>
+          <dt>Testing</dt><dd>Stop the backend and try each create, update and delete: a readable toast appears. Start the backend and pull to refresh: the data is correct. A server validation error (for example 11 credits) shows the server's message.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="E-02" data-task="E-02" data-priority="medium" data-phase="4">
+        <div class="task-head"><input type="checkbox" aria-label="Mark E-02 done"><div><div class="task-id">E-02 · Errors</div><div class="task-title">Add an error boundary</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>There's no error boundary anywhere, so a render exception (for example in the 3,253-line <code>SparksAIScreen</code>) blanks the whole app in production.</dd>
+          <dt>Current status</dt><dd>None.</dd>
+          <dt>Required changes</dt><dd>A class-component <code>ErrorBoundary</code> with a themed fallback: a message, a "Try again" button that resets the boundary, and a "Go home" option. Wrap <code>AppNavigator</code> in <code>App.tsx</code>.</dd>
+          <dt>Approach</dt><dd>Use <code>componentDidCatch</code> to log with <code>console.error</code> (a crash-reporting service is out of scope, assumption A6). Read colours from the store directly, because hooks can't run in the fallback's class component.</dd>
+          <dt>Files to modify</dt><dd><code>App.tsx</code></dd>
+          <dt>New files</dt><dd><code>src/components/shared/ErrorBoundary.tsx</code>: the crash fallback UI.</dd>
+          <dt>Dependencies</dt><dd>None</dd>
+          <dt>Testing</dt><dd>Temporarily throw in a screen: the fallback shows and "Try again" recovers. Remove the throw.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="E-03" data-task="E-03" data-priority="medium" data-phase="4">
+        <div class="task-head"><input type="checkbox" aria-label="Mark E-03 done"><div><div class="task-id">E-03 · Security</div><div class="task-title">Store the auth token in secure storage</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The 30-day JWT is stored in AsyncStorage (<code>storage.ts:3,16</code>), which is unencrypted on the device.</dd>
+          <dt>Current status</dt><dd>All token access goes through <code>tokenStorage</code>, so only one file changes.</dd>
+          <dt>Required changes</dt><dd>Use <code>expo-secure-store</code> for the token (<code>setItemAsync</code>, <code>getItemAsync</code>, <code>deleteItemAsync</code>). Keep preferences and the cached user in AsyncStorage.</dd>
+          <dt>Approach</dt><dd>Migrate once in <code>hydrateToken()</code>: if SecureStore has no token but AsyncStorage does, copy it across and delete the old copy, so nobody is logged out by the update. Add the config plugin to <code>app.json</code> if the v57 docs call for it.</dd>
+          <dt>Files to modify</dt><dd><code>src/utils/storage.ts</code>, <code>package.json</code>, <code>app.json</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>New package: <code>expo-secure-store</code> (install with <code>npx expo install</code>). Builds on P1-04.</dd>
+          <dt>Testing</dt><dd>Updating over an existing logged-in install keeps the session. Logout removes the token, so a restart lands on Login. Fresh installs work.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="E-04" data-task="E-04" data-priority="low" data-phase="4">
+        <div class="task-head"><input type="checkbox" aria-label="Mark E-04 done"><div><div class="task-id">E-04 · Quality</div><div class="task-title">Move raw <code>fetch</code> JSON calls to the API client</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>These calls bypass axios, so they get no timeout, no shared 401 handling and no consistent errors:<ul><li><code>PaymentModal.tsx:146, 207, 259</code></li><li><code>SparksAIScreen.tsx:425</code> (quiz) and <code>:1005</code> (resume maker)</li></ul></dd>
+          <dt>Current status</dt><dd>They work, and the quiz call handles 403 for upgrade prompts. The PDF upload uses <code>FileSystem.uploadAsync</code> with an XHR fallback, and <code>text-to-pdf</code> (<code>:556, :611</code>) may return binary data.</dd>
+          <dt>Required changes</dt><dd>Convert the JSON calls to <code>apiPost</code> and keep the 403 branch by checking <code>error.response?.status</code>. Leave the multipart upload as is. Check what <code>text-to-pdf</code> returns before changing it.</dd>
+          <dt>Approach</dt><dd>Small, isolated edits inside the large file. Don't restructure it (see R-04).</dd>
+          <dt>Files to modify</dt><dd><code>src/components/PaymentModal.tsx</code>, <code>src/screens/dashboard/SparksAIScreen.tsx</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>P1-05</dd>
+          <dt>Testing</dt><dd>Payment start, status sync and manual refresh. A 5- and a 10-question quiz, including the locked 403 path. Resume generation. Timeout behaviour with the backend stopped.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="E-05" data-task="E-05" data-priority="low" data-phase="4">
+        <div class="task-head"><input type="checkbox" aria-label="Mark E-05 done"><div><div class="task-id">E-05 · Optional improvement</div><div class="task-title">Offline banner and React Query online awareness</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-decision">Decision: Q5</span><span class="badge opt">Optional</span><span class="badge size">S</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The app doesn't detect when it's offline. Requests just time out after 15 seconds.</dd>
+          <dt>Current status</dt><dd>None.</dd>
+          <dt>Required changes</dt><dd>Wire <code>@react-native-community/netinfo</code> into React Query's <code>onlineManager</code> so queries pause and resume, and show a thin "You're offline" banner.</dd>
+          <dt>Approach</dt><dd>Set it up in <code>queryClient.ts</code> and render the banner inside <code>ErrorBoundary</code>'s child tree in <code>App.tsx</code>.</dd>
+          <dt>Files to modify</dt><dd><code>src/api/queryClient.ts</code>, <code>App.tsx</code>, <code>package.json</code></dd>
+          <dt>New files</dt><dd>None, or one small banner component if preferred</dd>
+          <dt>Dependencies</dt><dd>New package: <code>@react-native-community/netinfo</code></dd>
+          <dt>Testing</dt><dd>Turn on airplane mode: the banner shows. Turn it off: the banner hides and queries refetch.</dd>
+        </dl></div>
+      </article>
+    </div>
+
+    <!-- ===== PHASE 5 ===== -->
+    <div class="phase" data-phase="5">
+      <div class="phase-head"><h3>Phase 5: Release readiness and final verification</h3><span class="badge high">Before shipping</span></div>
+      <p class="phase-goal">Goal: a clean type check, reproducible builds, working Google sign-in outside Expo Go, and a full manual QA pass on real devices.</p>
+
+      <article class="task" id="R-02" data-task="R-02" data-priority="medium" data-phase="5">
+        <div class="task-head"><input type="checkbox" aria-label="Mark R-02 done"><div><div class="task-id">R-02 · Quality</div><div class="task-title">Add and pass a type check</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-confirmed">Confirmed</span><span class="badge size">S-M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>There's no <code>typecheck</code> or <code>lint</code> script. <code>npx tsc --noEmit</code> printed nothing during the review, so the current state is unverified. There is heavy <code>any</code> use, especially in screens and navigation.</dd>
+          <dt>Current status</dt><dd><code>tsconfig.json</code> extends the Expo base config.</dd>
+          <dt>Required changes</dt><dd>Add <code>"typecheck": "tsc --noEmit"</code>, run it at the start of Phase 1 to get a baseline, fix the errors, and run it after every phase.</dd>
+          <dt>Approach</dt><dd>Fix only what the compiler reports. Replacing all the <code>any</code> types is out of scope.</dd>
+          <dt>Files to modify</dt><dd><code>package.json</code></dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>Start in Phase 1 (baseline), finish here.</dd>
+          <dt>Testing</dt><dd><code>npm run typecheck</code> exits with 0.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="R-01" data-task="R-01" data-priority="medium" data-phase="5">
+        <div class="task-head"><input type="checkbox" aria-label="Mark R-01 done"><div><div class="task-id">R-01 · Release</div><div class="task-title">Build profiles and Google sign-in for standalone builds</div><div class="task-badges"><span class="badge medium">Medium</span><span class="badge ev-investigate">Investigate</span><span class="badge ev-decision">Decision: Q6, Q7</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd><ul><li>There's no <code>eas.json</code>.</li><li><code>useGoogleAuth.ts</code> uses one web client ID with <code>makeRedirectUri()</code>, which works for Expo Go's redirect but needs native Android and iOS client IDs (or a verified redirect) in a standalone build.</li><li><code>app.json</code> has <code>name: "studysparks"</code> (lowercase) while the app calls itself "StudySpark", and <code>ios.googleServicesFile: null</code>.</li></ul></dd>
+          <dt>Current status</dt><dd>The bundle ID and package (<code>com.studyspark.mobile</code>) and the scheme (<code>studyspark</code>, used by the payment deep link) are set.</dd>
+          <dt>Required changes</dt><dd><ul><li>Create <code>eas.json</code> with development, preview and production profiles, each setting <code>EXPO_PUBLIC_API_URL</code>.</li><li>Register Android (with the SHA-1 of the signing key) and iOS OAuth clients, then pass <code>androidClientId</code> and <code>iosClientId</code>, following the Expo v57 auth docs.</li><li>Fix the display name.</li><li>Remove the <code>googleServicesFile: null</code> placeholder.</li></ul></dd>
+          <dt>Approach</dt><dd>Read the v57 docs first, as <code>AGENTS.md</code> requires. Verify a preview build on a physical Android device.</dd>
+          <dt>Files to modify</dt><dd><code>app.json</code>, <code>src/hooks/useGoogleAuth.ts</code>, <code>src/utils/constants.ts</code> (client IDs)</dd>
+          <dt>New files</dt><dd><code>eas.json</code>: EAS build profiles and per-environment variables.</dd>
+          <dt>Dependencies</dt><dd><code>eas-cli</code> (global), a Google Cloud console account, Q6 and Q7</dd>
+          <dt>Testing</dt><dd>In a preview APK: Google sign-in for an existing and a new user, the payment deep link returning to the app, and API calls reaching production.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="R-03" data-task="R-03" data-priority="high" data-phase="5">
+        <div class="task-head"><input type="checkbox" aria-label="Mark R-03 done"><div><div class="task-id">R-03 · Verification</div><div class="task-title">Full manual QA pass</div><div class="task-badges"><span class="badge high">High</span><span class="badge size">M</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>The app has no automated tests, so manual QA is the release gate.</dd>
+          <dt>Current status</dt><dd>Not started.</dd>
+          <dt>Required changes</dt><dd>Run the test matrix in the <a href="#testing">Testing strategy</a> section on a real Android device (and iOS if available), in light and dark themes, against the production backend.</dd>
+          <dt>Approach</dt><dd>Record pass or fail for each row. Any failure becomes a bug and blocks release.</dd>
+          <dt>Files to modify</dt><dd>None</dd>
+          <dt>New files</dt><dd>None</dd>
+          <dt>Dependencies</dt><dd>All other tasks</dd>
+          <dt>Testing</dt><dd>Every row in the matrix passes.</dd>
+        </dl></div>
+      </article>
+
+      <article class="task" id="R-04" data-task="R-04" data-priority="low" data-phase="5">
+        <div class="task-head"><input type="checkbox" aria-label="Mark R-04 done"><div><div class="task-id">R-04 · Quality (deferred)</div><div class="task-title">Split <code>SparksAIScreen.tsx</code> (3,253 lines)</div><div class="task-badges"><span class="badge low">Low</span><span class="badge ev-confirmed">Confirmed</span><span class="badge opt">After release</span><span class="badge size">L</span></div></div></div>
+        <div class="task-body"><dl>
+          <dt>Issue</dt><dd>One component holds the hub, doubts chat, exam mode, PDF maker and resume builder, with about 80 <code>useState</code> hooks. It's hard to change safely.</dd>
+          <dt>Current status</dt><dd>It works. This plan makes only small, targeted edits to it (P1-04, E-04).</dd>
+          <dt>Required changes</dt><dd>After release, extract one component per mode (<code>components/sparks/DoubtsMode.tsx</code>, <code>ExamMode.tsx</code>, <code>PdfMaker.tsx</code>, <code>ResumeBuilder.tsx</code>) and move the HTML templates to a utils file.</dd>
+          <dt>Approach</dt><dd>Move one mode at a time with no behaviour change, and QA that mode after each move.</dd>
+          <dt>Files to modify</dt><dd><code>src/screens/dashboard/SparksAIScreen.tsx</code></dd>
+          <dt>New files</dt><dd>Four or five component files. These are not counted in this plan's totals because the work is deferred.</dd>
+          <dt>Dependencies</dt><dd>Release done</dd>
+          <dt>Testing</dt><dd>Re-run the SPARKS AI rows of the QA matrix.</dd>
+        </dl></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ ORDER ============ -->
+  <section id="order">
+    <div class="section-head">
+      <h2>Step-by-step implementation order</h2>
+      <p>Commit after each step and run <code>npm run typecheck</code> before each commit.</p>
+    </div>
+    <ol class="steps">
+      <li><strong>Secure and commit the baseline:</strong> P1-02, then P1-01. <div class="why">Nothing else should start until the code is safe and recoverable.</div></li>
+      <li><strong>Tooling and environment:</strong> R-02 (typecheck script and baseline) and P1-08 (environment-driven URL). <div class="why">You get a compiler safety net, and you can test against local or production on purpose.</div></li>
+      <li><strong>Auth core:</strong> P1-04, then P1-05, then P1-06 (creates <code>queryClient.ts</code>). <div class="why">Every later feature relies on correct login, logout and refresh behaviour.</div></li>
+      <li><strong>Visible bugs:</strong> P1-03 (Focus timer), P1-07 (characters), P1-11 (theme), P1-09 (festivals, after Q3), P1-10 (notifications, after Q4), P1-12 (dead code). <div class="why">Each is independent and touches one or two files.</div></li>
+      <li><strong>Store-required features:</strong> F-01 (forgot password), F-02 (delete account), F-03 (legal links). <div class="why">These block store submission.</div></li>
+      <li><strong>Data editing:</strong> F-05 together with U-01, U-02, U-04 and U-05 in Exams, Subjects and Calendar. <div class="why">One pass per file.</div></li>
+      <li><strong>Study features:</strong> F-04 (revision topics), then F-06 (Typing Challenge), then F-07 (email). <div class="why">F-04 depends on the exam editing from F-05.</div></li>
+      <li><strong>Polish:</strong> U-03 and U-06. Then the optional items F-08 and F-09 if you approve them (Q5).</li>
+      <li><strong>Hardening:</strong> E-01 (error toasts), E-02 (error boundary), E-03 (secure storage), E-04 (raw fetch), plus optional E-05.</li>
+      <li><strong>Release:</strong> R-01 (EAS and Google sign-in), then R-03 (full QA). R-04 comes after release.</li>
+    </ol>
+  </section>
+
+  <!-- ============ FILES ============ -->
+  <section id="files">
+    <div class="section-head">
+      <h2>File-by-file breakdown</h2>
+      <p>All paths are relative to <code>studyspark-mobile-expo/</code>. Totals: <strong>7 new</strong>, <strong>32 modified</strong> (28 source + 4 config), <strong>0 required deletions</strong> and <strong>0 backend changes</strong>. Optional items F-08, E-05 and R-04 are excluded.</p>
+    </div>
+
+    <h3>New files (7)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>File</th><th>Purpose</th><th>Task</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><code>src/screens/auth/ForgotPasswordScreen.tsx</code></td><td>Three-step password reset (email, OTP, new password) using the existing endpoints</td><td>F-01</td></tr>
+        <tr><td class="n">2</td><td><code>src/screens/dashboard/TypingChallengeScreen.tsx</code></td><td>Typing test with difficulty tabs, live stats, submit and leaderboard</td><td>F-06</td></tr>
+        <tr><td class="n">3</td><td><code>src/api/typing.ts</code></td><td>Typing leaderboard <code>get</code> and <code>submit</code> (follows the one-module-per-resource pattern)</td><td>F-06</td></tr>
+        <tr><td class="n">4</td><td><code>src/api/queryClient.ts</code></td><td>Shared <code>QueryClient</code> so logout can clear the cache, plus the default mutation error toast</td><td>P1-06, E-01</td></tr>
+        <tr><td class="n">5</td><td><code>src/components/shared/ErrorBoundary.tsx</code></td><td>Themed crash fallback with a retry button</td><td>E-02</td></tr>
+        <tr><td class="n">6</td><td><code>eas.json</code></td><td>Development, preview and production build profiles with per-environment API URLs</td><td>R-01</td></tr>
+        <tr><td class="n">7</td><td><code>.env.example</code></td><td>Lists the required environment variables with no secrets</td><td>P1-02, P1-08</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Modified files (32)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>File</th><th>What changes</th><th>Tasks</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><code>.gitignore</code></td><td>Ignore <code>.env</code> and <code>local.env</code></td><td>P1-02</td></tr>
+        <tr><td class="n">2</td><td><code>.env</code></td><td>Remove the 4 AI keys; add <code>EXPO_PUBLIC_API_URL</code></td><td>P1-02, P1-08</td></tr>
+        <tr><td class="n">3</td><td><code>app.json</code></td><td><code>userInterfaceStyle: "automatic"</code>, secure-store plugin if required, display name, remove the <code>googleServicesFile</code> placeholder</td><td>P1-11, E-03, R-01</td></tr>
+        <tr><td class="n">4</td><td><code>package.json</code></td><td>Add <code>expo-secure-store</code> and the <code>typecheck</code> script</td><td>E-03, R-02</td></tr>
+        <tr><td class="n">5</td><td><code>App.tsx</code></td><td>Import the shared <code>queryClient</code>; wrap in <code>ErrorBoundary</code></td><td>P1-06, E-02</td></tr>
+        <tr><td class="n">6</td><td><code>src/utils/constants.ts</code></td><td>Environment-driven base URL; remove <code>USE_PRODUCTION</code>, the LAN IP and <code>ROUTES.USER</code>; add forgot-password, delete-account and email routes and <code>LEGAL_URLS</code></td><td>P1-08, P1-12, F-01, F-02, F-03, F-07, R-01</td></tr>
+        <tr><td class="n">7</td><td><code>src/utils/storage.ts</code></td><td>Cached user and profile; SecureStore token with one-time migration; preferences hydrate</td><td>P1-04, P1-11, E-03</td></tr>
+        <tr><td class="n">8</td><td><code>src/api/client.ts</code></td><td><code>setUnauthorizedHandler</code>; skip it for auth routes</td><td>P1-05</td></tr>
+        <tr><td class="n">9</td><td><code>src/api/auth.ts</code></td><td><code>requestReset</code>, <code>verifyOtp</code>, <code>resetPassword</code>, <code>deleteAccount</code>, <code>updateEmail</code></td><td>F-01, F-02, F-07</td></tr>
+        <tr><td class="n">10</td><td><code>src/api/exams.ts</code></td><td><code>RevisionTopic</code> type and topic CRUD</td><td>F-04</td></tr>
+        <tr><td class="n">11</td><td><code>src/api/events.ts</code></td><td>Remove <code>festivals</code>; add <code>update</code></td><td>P1-09, F-05</td></tr>
+        <tr><td class="n">12</td><td><code>src/api/todos.ts</code></td><td>Remove <code>reorder</code></td><td>P1-12</td></tr>
+        <tr><td class="n">13</td><td><code>src/store/authStore.ts</code></td><td>401-only token clearing, offline restore, <code>refreshProfile()</code>, unauthorized handler, cache clearing</td><td>P1-04, P1-05, P1-06</td></tr>
+        <tr><td class="n">14</td><td><code>src/store/appStore.ts</code></td><td><code>hydrate()</code> for the saved scheme; Appearance listener</td><td>P1-11</td></tr>
+        <tr><td class="n">15</td><td><code>src/navigation/AppNavigator.tsx</code></td><td>Hydrate the theme with auth; themed splash background</td><td>P1-11, U-06</td></tr>
+        <tr><td class="n">16</td><td><code>src/navigation/AuthNavigator.tsx</code></td><td><code>ForgotPassword</code> route and param type</td><td>F-01</td></tr>
+        <tr><td class="n">17</td><td><code>src/navigation/DashboardNavigator.tsx</code></td><td><code>TypingChallenge</code> in HomeStack; <code>ProfileMain</code> edit param</td><td>F-06, U-06</td></tr>
+        <tr><td class="n">18</td><td><code>src/screens/auth/LoginScreen.tsx</code></td><td>Eye icons; "Forgot password?" link</td><td>P1-07, F-01</td></tr>
+        <tr><td class="n">19</td><td><code>src/screens/auth/SignupScreen.tsx</code></td><td>Eye icons; Terms and Privacy links</td><td>P1-07, F-03</td></tr>
+        <tr><td class="n">20</td><td><code>src/screens/dashboard/FocusTimerScreen.tsx</code></td><td>Timestamp-based timer, refs, AppState resync, subject in payload, analytics invalidation</td><td>P1-03</td></tr>
+        <tr><td class="n">21</td><td><code>src/screens/dashboard/CalendarScreen.tsx</code></td><td>Remove festivals; edit event; delete confirmation; error and retry state</td><td>P1-09, F-05, U-01, E-01</td></tr>
+        <tr><td class="n">22</td><td><code>src/screens/dashboard/ExamsScreen.tsx</code></td><td>Edit mode; delete confirmation; local date format; correct "upcoming" count; errors</td><td>F-05, U-01, U-02, U-04, E-01</td></tr>
+        <tr><td class="n">23</td><td><code>src/screens/dashboard/SubjectsScreen.tsx</code></td><td>Icons; edit with attendance and progress; credits validation; confirmation; <code>onRequestClose</code>; errors</td><td>P1-07, F-05, U-01, U-05, E-01</td></tr>
+        <tr><td class="n">24</td><td><code>src/screens/dashboard/RevisionScreen.tsx</code></td><td>Expandable topic board with status, add and delete</td><td>F-04</td></tr>
+        <tr><td class="n">25</td><td><code>src/screens/dashboard/HomeScreen.tsx</code></td><td>Typing shortcut; bell unread dot; menu button; neutral fallbacks; refresh all queries</td><td>P1-10, F-06, U-03</td></tr>
+        <tr><td class="n">26</td><td><code>src/screens/dashboard/TodosScreen.tsx</code></td><td><code>onRequestClose</code> on the edit modal; error states</td><td>U-05, E-01</td></tr>
+        <tr><td class="n">27</td><td><code>src/screens/settings/SettingsScreen.tsx</code></td><td>Character fix; 3-way theme; delete account; About &amp; Support links; email edit; Edit opens the profile form</td><td>P1-07, P1-11, F-02, F-03, F-07, U-06</td></tr>
+        <tr><td class="n">28</td><td><code>src/screens/settings/ProfileScreen.tsx</code></td><td>Error toast on save; neutral fallback; read the <code>edit</code> param</td><td>E-01, U-03, U-06</td></tr>
+        <tr><td class="n">29</td><td><code>src/components/notifications/NotificationCenterModal.tsx</code></td><td>Reminders built from cached data; real route names; <code>onRequestClose</code></td><td>P1-10, U-05</td></tr>
+        <tr><td class="n">30</td><td><code>src/components/PaymentModal.tsx</code></td><td><code>refreshProfile()</code> instead of <code>hydrate()</code>; <code>apiPost</code> instead of <code>fetch</code></td><td>P1-04, E-04</td></tr>
+        <tr><td class="n">31</td><td><code>src/screens/dashboard/SparksAIScreen.tsx</code></td><td><code>refreshProfile()</code> at 3 call sites; quiz and resume calls through <code>apiPost</code></td><td>P1-04, E-04</td></tr>
+        <tr><td class="n">32</td><td><code>src/hooks/useGoogleAuth.ts</code></td><td>Fix the garbled comments; native client IDs for standalone builds</td><td>P1-07, R-01</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Deleted files</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>File</th><th>Reason</th><th>Required?</th></tr></thead>
+      <tbody>
+        <tr><td><code>local.env</code></td><td>Empty (0 bytes), untracked and unused. Its name is easy to confuse with <code>.env</code>.</td><td>Optional</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Backend (<code>stusyspark</code>)</h3>
+    <p>No changes required. Every endpoint used above already exists and authenticates through <code>getCurrentUser()</code>, which reads the Bearer header. The only exception is the alternative in P1-09: if you keep festivals, add <code>src/app/api/festivals/route.ts</code>.</p>
+  </section>
+
+  <!-- ============ DEPENDENCIES ============ -->
+  <section id="deps">
+    <div class="section-head">
+      <h2>Dependencies and configuration changes</h2>
+      <p>Install Expo packages with <code>npx expo install</code> so their versions match SDK 57.</p>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Change</th><th>Type</th><th>Why</th><th>Task</th><th>Required?</th></tr></thead>
+      <tbody>
+        <tr><td><code>expo-secure-store</code></td><td>npm package</td><td>Encrypted token storage</td><td>E-03</td><td>Yes</td></tr>
+        <tr><td><code>eas-cli</code></td><td>Global CLI</td><td>Standalone builds</td><td>R-01</td><td>Yes, for release</td></tr>
+        <tr><td><code>expo-image-picker</code>, <code>expo-image-manipulator</code></td><td>npm packages</td><td>Avatar upload</td><td>F-08</td><td>Optional</td></tr>
+        <tr><td><code>@react-native-community/netinfo</code></td><td>npm package</td><td>Offline detection</td><td>E-05</td><td>Optional</td></tr>
+        <tr><td><code>EXPO_PUBLIC_API_URL</code></td><td>Env var</td><td>Pick the backend per build</td><td>P1-08</td><td>Yes</td></tr>
+        <tr><td>Remove <code>GROQ_*</code>, <code>GEMINI_*</code> and <code>EXPO_PUBLIC_*</code> AI keys from the mobile <code>.env</code></td><td>Env cleanup</td><td>The app doesn't use them, and leaking them is a risk</td><td>P1-02</td><td>Yes</td></tr>
+        <tr><td>Rotate the Groq and Gemini keys; update Netlify</td><td>Ops</td><td>The keys sat in an unignored plain file</td><td>P1-02</td><td>Yes</td></tr>
+        <tr><td><code>app.json</code>: <code>userInterfaceStyle</code> set to <code>"automatic"</code></td><td>Config</td><td>System dark mode</td><td>P1-11</td><td>Yes</td></tr>
+        <tr><td>Google Cloud: Android and iOS OAuth client IDs</td><td>External config</td><td>Google sign-in outside Expo Go</td><td>R-01</td><td>Yes, for release</td></tr>
+        <tr><td>Backend: <code>BREVO_API_KEY</code>, <code>RESET_EMAIL_FROM_EMAIL</code></td><td>Backend env</td><td>OTP emails for forgot password</td><td>F-01</td><td>Yes (check they're set)</td></tr>
+        <tr><td><code>package.json</code>: <code>typecheck</code> script</td><td>Script</td><td>Compiler safety net</td><td>R-02</td><td>Yes</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout">There's no test framework in the mobile app today. This plan doesn't add one, to stay focused, and relies on <code>tsc</code> plus the manual QA matrix. Adding <code>jest-expo</code> with tests for <code>authStore</code> and the focus timer logic would be a good follow-up.</div>
+  </section>
+
+  <!-- ============ TESTING ============ -->
+  <section id="testing">
+    <div class="section-head">
+      <h2>Testing and validation strategy</h2>
+      <p>There are three levels: a static check after every commit, a per-task check (in each card), and a full QA matrix before release.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Per commit</h4>
+        <ul>
+          <li><code>npm run typecheck</code> passes.</li>
+          <li><code>npx expo start</code> bundles with no red screen.</li>
+          <li>Grep for leftovers: <code>"??"</code>, U+FFFD, <code>USE_PRODUCTION</code>, <code>192.168.</code>.</li>
+          <li><code>git status</code> never shows <code>.env</code>.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Environments</h4>
+        <ul>
+          <li><strong>Dev:</strong> Expo Go on a physical Android phone against the local Next.js dev server (<code>:3000</code>).</li>
+          <li><strong>Staging:</strong> Expo Go with <code>EXPO_PUBLIC_API_URL</code> pointed at production, using a test account.</li>
+          <li><strong>Release:</strong> an EAS preview APK (and iOS if an Apple account is available).</li>
+          <li><strong>Themes:</strong> light, dark and system.</li>
+          <li><strong>Screen sizes:</strong> a small phone (360 dp wide) and a tablet (because <code>supportsTablet: true</code>).</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Release QA matrix</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Area</th><th>Scenario</th><th>Expected</th><th>Covers</th></tr></thead>
+      <tbody>
+        <tr><td>Auth</td><td>Sign up, log out, log in (password and Google, existing and new user)</td><td>Each path lands on Home with the correct user</td><td>P1-04-06, R-01</td></tr>
+        <tr><td>Auth</td><td>Reopen offline after logging in</td><td>Still logged in, with error states rather than a logout</td><td>P1-04</td></tr>
+        <tr><td>Auth</td><td>Server rejects the token</td><td>Returns to Login once</td><td>P1-05</td></tr>
+        <tr><td>Auth</td><td>Switch accounts on one device</td><td>No data from the previous account</td><td>P1-06</td></tr>
+        <tr><td>Auth</td><td>Forgot password, full flow and failure cases</td><td>Reset works; errors are readable</td><td>F-01</td></tr>
+        <tr><td>Account</td><td>Change email; delete account</td><td>Email saves (409 handled); deletion removes all data</td><td>F-07, F-02</td></tr>
+        <tr><td>Focus</td><td>Complete, pause and resume, skip, lock the screen mid-session, use a subject</td><td>Correct remaining time; sessions saved with the subject; Home and Analytics update</td><td>P1-03</td></tr>
+        <tr><td>Data</td><td>Create, edit and delete todos, exams, subjects and events</td><td>Persisted, shown on the web, deletes confirmed, failures toasted</td><td>F-05, U-01, E-01</td></tr>
+        <tr><td>Dates</td><td>Create an exam with the device in IST before 05:30</td><td>Saved date equals the picked date</td><td>U-02</td></tr>
+        <tr><td>Revision</td><td>Add up to 5 topics, change their status, delete one</td><td>Progress recalculates; 6th topic blocked</td><td>F-04</td></tr>
+        <tr><td>Typing</td><td>Run each difficulty and submit</td><td>Stats correct; entry shows on mobile and web leaderboards</td><td>F-06</td></tr>
+        <tr><td>Calendar</td><td>Browse months; add, edit and delete events</td><td>No 404s; markers correct</td><td>P1-09, F-05</td></tr>
+        <tr><td>Notifications</td><td>Open the bell with and without due items; tap actions</td><td>Real reminders; every action navigates</td><td>P1-10</td></tr>
+        <tr><td>Theme</td><td>Pick Light, Dark and System; restart; toggle OS dark mode</td><td>Choice persists; System follows the OS</td><td>P1-11, U-06</td></tr>
+        <tr><td>SPARKS AI</td><td>Chat; PDF upload and doubts; 5- and 10-question quiz (including the locked state); PDF maker; resume</td><td>Works as before; the trial counter updates without logging out</td><td>P1-04, E-04</td></tr>
+        <tr><td>Payments</td><td>Razorpay test payment, return through the deep link, manual "Check status"</td><td>Unlock shows; the user stays logged in</td><td>P1-04, E-04</td></tr>
+        <tr><td>Resilience</td><td>Backend down; airplane mode; forced render error</td><td>Toasts, retry states and the error boundary fallback; no blank screens</td><td>E-01, E-02, E-05</td></tr>
+        <tr><td>Display</td><td>Every screen in light and dark</td><td>No <code>??</code> characters; Android back closes modals</td><td>P1-07, U-05</td></tr>
+        <tr><td>Legal</td><td>Open each About &amp; Support link</td><td>Correct production page opens</td><td>F-03</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ============ MATRIX ============ -->
+  <section id="matrix">
+    <div class="section-head">
+      <h2>Task priorities and dependencies</h2>
+      <p>"Blocks" lists the tasks that can't start until this one is done.</p>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Task</th><th>Priority</th><th>Size</th><th>Depends on</th><th>Blocks</th></tr></thead>
+      <tbody>
+        <tr><td>P1-02 Secrets</td><td><span class="badge high">High</span></td><td>S</td><td>None</td><td>P1-01, P1-08</td></tr>
+        <tr><td>P1-01 Commit baseline</td><td><span class="badge high">High</span></td><td>S</td><td>P1-02, Q1</td><td>All code changes</td></tr>
+        <tr><td>R-02 Typecheck baseline</td><td><span class="badge medium">Medium</span></td><td>S-M</td><td>P1-01</td><td>P1-12, every commit</td></tr>
+        <tr><td>P1-08 API URL</td><td><span class="badge high">High</span></td><td>S</td><td>P1-02</td><td>F-03, R-01</td></tr>
+        <tr><td>P1-04 Hydrate</td><td><span class="badge high">High</span></td><td>M</td><td>P1-01</td><td>P1-05, P1-06, E-03, F-07</td></tr>
+        <tr><td>P1-05 401 handler</td><td><span class="badge high">High</span></td><td>S</td><td>P1-04</td><td>F-01, F-02, E-04</td></tr>
+        <tr><td>P1-06 Cache clearing</td><td><span class="badge high">High</span></td><td>S</td><td>P1-04</td><td>F-02, E-01, E-05</td></tr>
+        <tr><td>P1-03 Focus timer</td><td><span class="badge high">High</span></td><td>M</td><td>None</td><td>None</td></tr>
+        <tr><td>P1-07 Characters</td><td><span class="badge high">High</span></td><td>S</td><td>None</td><td>F-01 (same Login file)</td></tr>
+        <tr><td>P1-11 Theme</td><td><span class="badge medium">Medium</span></td><td>S</td><td>None</td><td>U-06</td></tr>
+        <tr><td>P1-09 Festivals</td><td><span class="badge medium">Medium</span></td><td>S</td><td>Q3</td><td>None</td></tr>
+        <tr><td>P1-10 Notifications</td><td><span class="badge medium">Medium</span></td><td>M</td><td>Q4</td><td>None</td></tr>
+        <tr><td>P1-12 Dead code</td><td><span class="badge low">Low</span></td><td>S</td><td>R-02</td><td>None</td></tr>
+        <tr><td>F-01 Forgot password</td><td><span class="badge high">High</span></td><td>M</td><td>P1-05, P1-07, backend email env</td><td>F-07 (testing)</td></tr>
+        <tr><td>F-02 Delete account</td><td><span class="badge high">High</span></td><td>S</td><td>P1-05, P1-06</td><td>Store submission</td></tr>
+        <tr><td>F-03 Legal links</td><td><span class="badge medium">Medium</span></td><td>S</td><td>P1-08</td><td>F-09, store submission</td></tr>
+        <tr><td>F-05 Edit flows</td><td><span class="badge medium">Medium</span></td><td>L</td><td>None</td><td>F-04, U-01, U-02, U-04</td></tr>
+        <tr><td>F-04 Revision topics</td><td><span class="badge medium">Medium</span></td><td>M</td><td>F-05</td><td>None</td></tr>
+        <tr><td>F-06 Typing Challenge</td><td><span class="badge medium">Medium</span></td><td>L</td><td>None</td><td>None</td></tr>
+        <tr><td>F-07 Change email</td><td><span class="badge low">Low</span></td><td>S</td><td>P1-04</td><td>None</td></tr>
+        <tr><td>U-01-U-06 UX fixes</td><td><span class="badge medium">Medium</span>/<span class="badge low">Low</span></td><td>S each</td><td>F-05 (U-01, 02, 04), P1-11 (U-06)</td><td>None</td></tr>
+        <tr><td>E-01 Error toasts</td><td><span class="badge medium">Medium</span></td><td>M</td><td>P1-06</td><td>None</td></tr>
+        <tr><td>E-02 Error boundary</td><td><span class="badge medium">Medium</span></td><td>S</td><td>None</td><td>None</td></tr>
+        <tr><td>E-03 Secure storage</td><td><span class="badge medium">Medium</span></td><td>S</td><td>P1-04</td><td>None</td></tr>
+        <tr><td>E-04 Raw fetch</td><td><span class="badge low">Low</span></td><td>M</td><td>P1-05</td><td>None</td></tr>
+        <tr><td>R-01 EAS and OAuth</td><td><span class="badge medium">Medium</span></td><td>M</td><td>P1-08, Q6, Q7</td><td>R-03</td></tr>
+        <tr><td>R-03 QA pass</td><td><span class="badge high">High</span></td><td>M</td><td>Everything</td><td>Release</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ============ RISKS ============ -->
+  <section id="risks">
+    <div class="section-head">
+      <h2>Risks, assumptions and challenges</h2>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Risks and challenges</h4>
+        <ul>
+          <li><strong>Expo SDK 57 API drift.</strong> <code>AGENTS.md</code> warns that Expo has changed. Check the v57 docs for <code>expo-auth-session</code>, <code>expo-secure-store</code>, <code>expo-file-system</code> and <code>expo-web-browser</code> before using them.</li>
+          <li><strong>Timer accuracy in the background.</strong> The timestamp approach keeps the countdown correct, but nothing alerts the user at zero while the app is backgrounded, because push notifications were removed on purpose.</li>
+          <li><strong>Token migration (E-03).</strong> A migration bug would log every user out once. The migration path needs explicit testing on an existing install.</li>
+          <li><strong>Google sign-in in standalone builds (R-01).</strong> The SHA-1, client IDs and redirect setup are easy to get wrong. Test on a preview build, not Expo Go.</li>
+          <li><strong>Key rotation (P1-02).</strong> Rotating the Groq and Gemini keys breaks the web AI features until Netlify is updated. Do both together.</li>
+          <li><strong>Large-file edits.</strong> Changes inside <code>SparksAIScreen.tsx</code> (3,253 lines) can break unrelated modes. Keep the edits minimal and re-test every SPARKS AI mode.</li>
+          <li><strong>Delete account is irreversible</strong> (cascade delete). Use throwaway accounts when testing.</li>
+          <li><strong>OTP email delivery</strong> depends on the Brevo setup and sender verification on the backend.</li>
+          <li><strong>Theme setting.</strong> Changing <code>userInterfaceStyle</code> needs a rebuild to take effect in standalone builds.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Assumptions</h4>
+        <ul>
+          <li><strong>A1</strong> The "PR review feedback" is the code review earlier in this session. The GitHub PRs have no review comments (Q2).</li>
+          <li><strong>A2</strong> The production backend (studysparks.cloud) runs the current <code>stusyspark</code> code, including the <code>mobile-*</code> auth routes.</li>
+          <li><strong>A3</strong> The festival calendar was a mobile-only experiment and can be removed (Q3).</li>
+          <li><strong>A4</strong> Some older accounts may have no email address, which is why F-07 is included.</li>
+          <li><strong>A5</strong> Push notifications stay out of scope (removed in commit <code>0d0006d</code>).</li>
+          <li><strong>A6</strong> No crash-reporting service (such as Sentry) is wanted yet. The error boundary logs locally.</li>
+          <li><strong>A7</strong> Planner parity is not required. The web planner keeps study blocks in <code>localStorage</code>, and the mobile planner is a 7-day view of todos.</li>
+          <li><strong>A8</strong> Sizes S, M and L are rough estimates for one developer familiar with the code.</li>
+        </ul>
+        <h4 style="margin-top:14px">Items still to check</h4>
+        <ul>
+          <li><strong>U-02:</strong> confirm the date shift on a device.</li>
+          <li><strong>E-04:</strong> confirm what <code>text-to-pdf</code> returns (JSON or binary) before refactoring it.</li>
+          <li><strong>R-01:</strong> confirm the OAuth configuration needed for SDK 57.</li>
+          <li><strong>R-02:</strong> get the baseline type errors (not yet run successfully).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QUESTIONS ============ -->
+  <section id="questions">
+    <div class="section-head">
+      <h2>Open questions</h2>
+      <p>Answer these before or during the related phase.</p>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Question</th><th>Blocks</th><th>Recommendation</th></tr></thead>
+      <tbody>
+        <tr><td>Q1</td><td>Where should the mobile code live: its own GitHub repo, or a normal folder inside <code>stusyspark</code>?</td><td>P1-01</td><td>Its own repo, since it already has <code>.git</code> and the parent repo dropped it on purpose</td></tr>
+        <tr><td>Q2</td><td>Is there any review feedback outside GitHub (from a teacher, client or teammate) that this plan should include? PRs #34 and #35 have no review comments.</td><td>Scope</td><td>Add it to Phase 1 if it exists</td></tr>
+        <tr><td>Q3</td><td>Festival calendar: remove it, or build a backend route with holiday data?</td><td>P1-09</td><td>Remove it</td></tr>
+        <tr><td>Q4</td><td>Notification bell: build reminders from real data, or remove the bell?</td><td>P1-10</td><td>Build from real data (no backend needed)</td></tr>
+        <tr><td>Q5</td><td>Should the optional items (avatar and username F-08, study tools F-09, offline banner E-05) be in this release?</td><td>F-08, F-09, E-05</td><td>Defer F-08 and E-05; do F-09 as web links</td></tr>
+        <tr><td>Q6</td><td>What production API URL and display name should be used ("StudySpark" or "studysparks")?</td><td>P1-08, R-01</td><td><code>https://studysparks.cloud</code> and "StudySpark"</td></tr>
+        <tr><td>Q7</td><td>Are Android and iOS OAuth client IDs (and an Apple developer account) available?</td><td>R-01</td><td>Create the Android client first and ship Android first</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ============ CHECKLIST ============ -->
+  <section id="checklist">
+    <div class="section-head">
+      <h2>Final implementation checklist</h2>
+      <p>Release gates. These are saved separately from the task cards.</p>
+    </div>
+    <ul class="checklist" data-checklist>
+      <li><input type="checkbox" data-check="c1" id="c1"><label for="c1"><span><code>.env</code> is ignored, the keys are rotated, and Netlify is updated</span></label></li>
+      <li><input type="checkbox" data-check="c2" id="c2"><label for="c2"><span>The mobile code is committed and pushed to its remote</span></label></li>
+      <li><input type="checkbox" data-check="c3" id="c3"><label for="c3"><span><code>npm run typecheck</code> passes</span></label></li>
+      <li><input type="checkbox" data-check="c4" id="c4"><label for="c4"><span>The API URL comes from the environment, with no LAN IP or <code>USE_PRODUCTION</code> left</span></label></li>
+      <li><input type="checkbox" data-check="c5" id="c5"><label for="c5"><span>Offline launch keeps the session; a 401 returns to Login; switching accounts shows no stale data</span></label></li>
+      <li><input type="checkbox" data-check="c6" id="c6"><label for="c6"><span>Focus sessions save correctly, including after the screen is locked</span></label></li>
+      <li><input type="checkbox" data-check="c7" id="c7"><label for="c7"><span>No <code>??</code> characters remain on any screen</span></label></li>
+      <li><input type="checkbox" data-check="c8" id="c8"><label for="c8"><span>Forgot password works end to end with real email</span></label></li>
+      <li><input type="checkbox" data-check="c9" id="c9"><label for="c9"><span>Delete account works and is reachable from Settings</span></label></li>
+      <li><input type="checkbox" data-check="c10" id="c10"><label for="c10"><span>The privacy policy and terms are reachable in the app</span></label></li>
+      <li><input type="checkbox" data-check="c11" id="c11"><label for="c11"><span>Exams, subjects and events are editable; every delete asks for confirmation</span></label></li>
+      <li><input type="checkbox" data-check="c12" id="c12"><label for="c12"><span>Revision topics and the Typing Challenge work and match the web</span></label></li>
+      <li><input type="checkbox" data-check="c13" id="c13"><label for="c13"><span>No requests go to missing endpoints (festivals, reorder)</span></label></li>
+      <li><input type="checkbox" data-check="c14" id="c14"><label for="c14"><span>Every mutation failure shows a readable message; the error boundary has been tested</span></label></li>
+      <li><input type="checkbox" data-check="c15" id="c15"><label for="c15"><span>The token is in SecureStore, and migration was tested on an existing install</span></label></li>
+      <li><input type="checkbox" data-check="c16" id="c16"><label for="c16"><span>The theme persists and System follows the OS</span></label></li>
+      <li><input type="checkbox" data-check="c17" id="c17"><label for="c17"><span>The EAS preview build works: Google sign-in, payment deep link and production API</span></label></li>
+      <li><input type="checkbox" data-check="c18" id="c18"><label for="c18"><span>Every QA matrix row passes on a real Android device (and iOS if shipping there)</span></label></li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>StudySpark mobile implementation plan · 25 Oct 2026 · Every reference points at <code>studyspark-mobile-expo</code> or the <code>stusyspark</code> backend as of commit <code>c61a958</code>. No application code was changed in preparing this plan.</p>
+  </footer>
+</main>
+</div>
+
+<script>
+(function () {
+  var KEY = "studyspark-mobile-plan-v1";
+  var state = { tasks: {}, checks: {} };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var parsed = JSON.parse(raw); state.tasks = parsed.tasks || {}; state.checks = parsed.checks || {}; }
+  } catch (e) {}
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var tasks = Array.prototype.slice.call(document.querySelectorAll(".task[data-task]"));
+  var phaseNames = { "1": "Phase 1: Critical fixes", "2": "Phase 2: Features", "3": "Phase 3: UX", "4": "Phase 4: Errors", "5": "Phase 5: Release" };
+
+  var barsHost = document.querySelector("[data-phase-bars]");
+  Object.keys(phaseNames).forEach(function (p) {
+    var row = document.createElement("div");
+    row.className = "phase-bar-row";
+    row.innerHTML = '<div class="lbl">' + phaseNames[p] + '</div><div class="bar"><span data-phase-bar="' + p + '"></span></div><div class="pct" data-phase-pct="' + p + '">0/0</div>';
+    barsHost.appendChild(row);
+  });
+
+  function refresh() {
+    var done = 0, perPhase = {};
+    tasks.forEach(function (t) {
+      var id = t.getAttribute("data-task"), p = t.getAttribute("data-phase");
+      var isDone = !!state.tasks[id];
+      t.classList.toggle("is-done", isDone);
+      t.querySelector('input[type="checkbox"]').checked = isDone;
+      perPhase[p] = perPhase[p] || { d: 0, n: 0 };
+      perPhase[p].n++;
+      if (isDone) { perPhase[p].d++; done++; }
+    });
+    var total = tasks.length, pct = total ? Math.round(done / total * 100) : 0;
+    document.querySelectorAll("[data-overall-count]").forEach(function (el) { el.textContent = done; });
+    document.querySelectorAll("[data-overall-total]").forEach(function (el) { el.textContent = total; });
+    document.querySelectorAll("[data-overall-pct]").forEach(function (el) { el.textContent = pct; });
+    document.querySelectorAll("[data-overall-bar]").forEach(function (el) { el.style.width = pct + "%"; });
+    Object.keys(perPhase).forEach(function (p) {
+      var v = perPhase[p], w = v.n ? Math.round(v.d / v.n * 100) : 0;
+      var bar = document.querySelector('[data-phase-bar="' + p + '"]');
+      var lbl = document.querySelector('[data-phase-pct="' + p + '"]');
+      if (bar) bar.style.width = w + "%";
+      if (lbl) lbl.textContent = v.d + "/" + v.n;
+    });
+    document.querySelectorAll("[data-check]").forEach(function (cb) {
+      var on = !!state.checks[cb.getAttribute("data-check")];
+      cb.checked = on;
+      cb.closest("li").classList.toggle("is-done", on);
+    });
+    applyFilters();
+  }
+
+  tasks.forEach(function (t) {
+    t.querySelector('input[type="checkbox"]').addEventListener("change", function (e) {
+      state.tasks[t.getAttribute("data-task")] = e.target.checked;
+      save(); refresh();
+    });
+  });
+  document.querySelectorAll("[data-check]").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      state.checks[cb.getAttribute("data-check")] = cb.checked;
+      save(); refresh();
+    });
+  });
+
+  var filterPriority = "all", filterStatus = "all";
+  function applyFilters() {
+    tasks.forEach(function (t) {
+      var okP = filterPriority === "all" || t.getAttribute("data-priority") === filterPriority;
+      var isDone = !!state.tasks[t.getAttribute("data-task")];
+      var okS = filterStatus === "all" || (filterStatus === "done" ? isDone : !isDone);
+      t.classList.toggle("hidden", !(okP && okS));
+    });
+    document.querySelectorAll(".phase").forEach(function (ph) {
+      var visible = ph.querySelectorAll(".task:not(.hidden)").length;
+      ph.classList.toggle("hidden", visible === 0);
+    });
+  }
+  function wireFilter(attr, setter) {
+    var btns = document.querySelectorAll("[" + attr + "]");
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        btns.forEach(function (x) { x.classList.remove("active"); });
+        b.classList.add("active");
+        setter(b.getAttribute(attr));
+        applyFilters();
+      });
+    });
+  }
+  wireFilter("data-filter-priority", function (v) { filterPriority = v; });
+  wireFilter("data-filter-status", function (v) { filterStatus = v; });
+
+  document.querySelector('[data-action="reset"]').addEventListener("click", function () {
+    state = { tasks: {}, checks: {} }; save(); refresh();
+  });
+  document.querySelector('[data-action="print"]').addEventListener("click", function () { window.print(); });
+  document.querySelector('[data-action="theme"]').addEventListener("click", function () {
+    var root = document.documentElement;
+    var current = root.getAttribute("data-theme");
+    var systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var isDark = current ? current === "dark" : systemDark;
+    root.setAttribute("data-theme", isDark ? "light" : "dark");
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

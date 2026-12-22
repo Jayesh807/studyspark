@@ -2,7 +2,7 @@ export const SITE_URL = "https://studysparks.cloud";
 export const SITE_NAME = "StudySpark";
 export const SITE_DISPLAY_NAME = "Study Sparks";
 export const SITE_DESCRIPTION =
-  "StudySparks offers AI study tools to turn PDFs, lecture notes, and study materials into quizzes, practice tests, questions, and study guides. Create AI-generated quizzes with different question types and difficulty levels to prepare smarter for exams.";
+  "Create AI quizzes and study guides from notes and PDFs. Try free tools to compress images, make passport photos, resize signatures and generate QR codes.";
 
 export const SITE_CONTACT_EMAIL = "support@studysparks.cloud";
 

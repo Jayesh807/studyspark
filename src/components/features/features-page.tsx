@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { motion, LazyMotion, domAnimation } from "framer-motion";
 import {
-  LayoutDashboard,
-  ListTodo,
-  Timer,
-  BarChart3,
-  CalendarDays,
-  BookOpenCheck,
-  GraduationCap,
-  Keyboard,
-  Music,
-  Calculator,
+  PanelsTopLeft,
+  ListChecks,
+  TimerReset,
+  ChartNoAxesColumn,
+  CalendarRange,
+  BookMarked,
+  School,
+  Type,
+  AudioLines,
+  SquareFunction,
   Sparkles,
   CheckCircle2,
   ArrowRight,
@@ -22,8 +22,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Navbar } from "@/components/landing/navbar";
+import { toolIcons } from "@/components/landing/tool-icons";
+import { freeToolIds } from "@/content/tool-links";
+import { freeTools } from "@/content/free-tools";
 import { Footer } from "@/components/landing/footer";
-import { AnimatedBlobs } from "@/components/shared/animated-blobs";
+import { sectionIconStyle } from "@/components/landing/section-icon-style";
 import { GlassCard, StaggerContainer, StaggerItem } from "@/components/shared/motion";
 import { Button } from "@/components/ui/button";
 
@@ -38,19 +41,20 @@ const fadeUp = {
 
 interface FeatureDetail {
   id: string;
+  href?: string;
   icon: LucideIcon;
   title: string;
   subtitle: string;
   summary: string;
   gradient: string;
-  keyPoints: string[];
-  useCases: string[];
+  keyPoints: readonly string[];
+  useCases: readonly string[];
 }
 
 const FEATURE_DETAILS: FeatureDetail[] = [
   {
     id: "dashboard",
-    icon: LayoutDashboard,
+    icon: PanelsTopLeft,
     title: "Unified Student Dashboard",
     subtitle: "Your complete academic control center in one glance",
     summary:
@@ -70,7 +74,7 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "tasks",
-    icon: ListTodo,
+    icon: ListChecks,
     title: "Smart Task Management",
     subtitle: "Organize coursework by priority, due date, and subject",
     summary:
@@ -90,8 +94,8 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "focus-timer",
-    icon: Timer,
-    title: "Pomodoro Focus Timer",
+    icon: TimerReset,
+    title: "Pomodoro Focus TimerReset",
     subtitle: "Build deep concentration habits without cognitive fatigue",
     summary:
       "Boost your study stamina with an integrated Pomodoro focus timer. Work in structured 25-minute or custom focus blocks, take automated short and long breaks, tag focus time to specific courses, and eliminate distractions during study hours.",
@@ -110,7 +114,7 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "analytics",
-    icon: BarChart3,
+    icon: ChartNoAxesColumn,
     title: "Study Analytics & Heatmaps",
     subtitle: "Data-driven insights to optimize how you learn",
     summary:
@@ -130,7 +134,7 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "calendar",
-    icon: CalendarDays,
+    icon: CalendarRange,
     title: "Student Calendar System",
     subtitle: "Unify class schedules, assignment dates, and exams",
     summary:
@@ -150,7 +154,7 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "exam-tracker",
-    icon: GraduationCap,
+    icon: School,
     title: "Exam & Grade Tracker",
     subtitle: "Countdown to midterms, finals, and track grade goals",
     summary:
@@ -170,7 +174,7 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "revision-plan",
-    icon: BookOpenCheck,
+    icon: BookMarked,
     title: "Revision Plan",
     subtitle: "Turn exam prep into a clear topic-by-topic roadmap",
     summary:
@@ -190,11 +194,11 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "study-radio",
-    icon: Music,
+    icon: AudioLines,
     title: "Study Radio & Lo-Fi Player",
     subtitle: "Curated focus beats and ambient sounds built into your app",
     summary:
-      "Music is proven to enhance concentration during study sessions. StudySpark includes a built-in study radio streaming lo-fi beats, ambient sounds, and customizable YouTube playlists without needing to switch tabs to Spotify or YouTube.",
+      "AudioLines is proven to enhance concentration during study sessions. StudySpark includes a built-in study radio streaming lo-fi beats, ambient sounds, and customizable YouTube playlists without needing to switch tabs to Spotify or YouTube.",
     gradient: "from-blue-500 to-indigo-500",
     keyPoints: [
       "Curated lo-fi channels and ambient noise generators",
@@ -210,7 +214,7 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "speed-typing",
-    icon: Keyboard,
+    icon: Type,
     title: "Speed Typing Practice",
     subtitle: "Improve WPM, accuracy, and keyboard confidence",
     summary:
@@ -230,7 +234,7 @@ const FEATURE_DETAILS: FeatureDetail[] = [
   },
   {
     id: "toolbox",
-    icon: Calculator,
+    icon: SquareFunction,
     title: "Student Utility Toolbox",
     subtitle: "Free tools: CGPA calculator, percentage tool, age tool",
     summary:
@@ -248,6 +252,19 @@ const FEATURE_DETAILS: FeatureDetail[] = [
       "Checking exact age in days for college entrance registration",
     ],
   },
+  ...freeToolIds.map(id => {
+    const tool = freeTools[id];
+    return {
+      id: tool.href.split("/").pop()!,
+      href: tool.href,
+      ...toolIcons[id],
+      title: tool.name,
+      subtitle: tool.short,
+      summary: tool.summary,
+      keyPoints: tool.capabilities,
+      useCases: tool.examples,
+    };
+  }),
 ];
 
 export function FeaturesPage() {
@@ -259,8 +276,6 @@ export function FeaturesPage() {
         <main className="pt-28 sm:pt-36 md:pt-40">
           {/* Hero Section with explicit top padding to clear fixed navbar */}
           <section className="relative px-4 pt-8 sm:pt-12 md:pt-16 pb-16 sm:pb-24">
-            <AnimatedBlobs />
-            <div className="absolute inset-x-0 top-0 -z-10 h-[34rem] bg-gradient-to-b from-violet-500/15 via-fuchsia-500/10 to-transparent" />
 
             <motion.div
               initial="hidden"
@@ -277,15 +292,15 @@ export function FeaturesPage() {
               <div className="mx-auto flex max-w-4xl flex-col items-center pt-2 sm:pt-4">
                 <motion.span
                   variants={fadeUp}
-                  className="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300"
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground"
                 >
-                  <Sparkles className="size-3.5" />
+                  <Sparkles className="size-3.5" strokeWidth={1.6} />
                   Detailed Feature Breakdown
                 </motion.span>
 
                 <motion.h1
                   variants={fadeUp}
-                  className="mt-6 text-balance text-4xl font-bold leading-[1.04] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
+                  className="mt-5 text-balance text-4xl font-medium leading-[1.1] tracking-[-0.045em] sm:text-5xl md:text-6xl lg:text-7xl"
                 >
                   Tools Designed Specifically for{" "}
                   <span className="text-gradient">Student Success.</span>
@@ -293,10 +308,13 @@ export function FeaturesPage() {
 
                 <motion.p
                   variants={fadeUp}
-                  className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
+                  className="mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base"
                 >
-                  Explore every integrated tool inside StudySpark. Replacing scattered apps with a single, elegant workspace designed around academic life.
+                  Plan your studies and track progress in the dashboard, or open a free tool to prepare PDFs, photos, signatures and QR codes without signing in.
                 </motion.p>
+                <a href="#text-to-pdf" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-violet-700 hover:underline dark:text-violet-300">
+                  Jump to free tools <ArrowRight className="size-4" />
+                </a>
               </div>
             </motion.div>
           </section>
@@ -319,15 +337,15 @@ export function FeaturesPage() {
                     >
                       <div className="flex items-center gap-3 mb-4">
                         <div
-                          className={`flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br ${feature.gradient} text-white shadow-lg`}
+                          className={`flex size-10 items-center justify-center rounded-xl border border-current/10 ${sectionIconStyle(feature.gradient)}`}
                         >
-                          <feature.icon className="size-6" />
+                          <feature.icon className="size-5" strokeWidth={1.6} />
                         </div>
                         <div>
                           <span className="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
                             Feature #{idx + 1}
                           </span>
-                          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                          <h2 className="text-2xl font-medium tracking-[-0.035em] sm:text-3xl">
                             {feature.title}
                           </h2>
                         </div>
@@ -338,7 +356,7 @@ export function FeaturesPage() {
                       </p>
 
                       <div className="grid sm:grid-cols-2 gap-4 my-6">
-                        <div className="rounded-2xl border border-violet-500/15 bg-violet-500/5 p-4">
+                        <div className="rounded-xl border border-border bg-muted/20 p-4">
                           <h3 className="text-sm font-semibold text-foreground mb-2">Key Capabilities</h3>
                           <ul className="space-y-1.5 text-xs text-muted-foreground">
                             {feature.keyPoints.map((pt) => (
@@ -369,21 +387,23 @@ export function FeaturesPage() {
                         reverse ? "lg:order-1" : "lg:order-2"
                       }`}
                     >
-                      <GlassCard className="p-8 text-center flex flex-col items-center justify-center min-h-[280px] shadow-xl border-violet-500/15">
+                      <GlassCard className="p-8 text-center flex flex-col items-center justify-center min-h-[220px] border-border">
                         <div
-                          className={`size-20 rounded-3xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center text-white shadow-xl mb-4`}
+                          className={`size-12 rounded-xl border border-current/10 ${sectionIconStyle(feature.gradient)} flex items-center justify-center mb-4`}
                         >
-                          <feature.icon className="size-10" />
+                          <feature.icon className="size-6" strokeWidth={1.6} />
                         </div>
-                        <h3 className="text-lg font-bold">{feature.title}</h3>
+                        <h3 className="text-lg font-medium tracking-tight">{feature.title}</h3>
                         <p className="text-xs text-muted-foreground mt-1 max-w-xs">
                           {feature.subtitle}
                         </p>
                         <Link
-                          href="/signup"
+                          href={feature.href ?? "/signup"}
+                          prefetch={false}
+                          aria-label={feature.href ? `Open ${feature.title}` : undefined}
                           className="mt-6 inline-flex items-center gap-1 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline"
                         >
-                          Explore in App <ArrowRight className="size-3" />
+                          {feature.href ? "Open free tool" : "Explore in App"} <ArrowRight className="size-3" />
                         </Link>
                       </GlassCard>
                     </div>
@@ -434,7 +454,7 @@ export function FeaturesPage() {
                       <td className="p-4">Requires separate apps or manual tracking</td>
                     </tr>
                     <tr>
-                      <td className="p-4 font-medium text-foreground">Integrated Focus Music</td>
+                      <td className="p-4 font-medium text-foreground">Integrated Focus AudioLines</td>
                       <td className="p-4 text-emerald-600 dark:text-emerald-400 font-semibold">Built-in Study Radio</td>
                       <td className="p-4">Requires YouTube/Spotify tabs</td>
                     </tr>
@@ -451,16 +471,16 @@ export function FeaturesPage() {
 
           {/* CTA Section */}
           <section className="px-4 pb-24">
-            <div className="mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 p-8 sm:p-12 text-center text-white shadow-2xl">
-              <h2 className="text-3xl font-bold tracking-tight">Ready to Organize Your Studies?</h2>
-              <p className="mt-3 text-sm sm:text-base text-white/85 max-w-xl mx-auto">
+            <div className="mx-auto max-w-4xl rounded-2xl border border-border bg-card p-8 text-center sm:p-12">
+              <h2 className="text-3xl font-medium tracking-[-0.035em]">Ready to Organize Your Studies?</h2>
+              <p className="mt-3 text-sm sm:text-base text-muted-foreground max-w-xl mx-auto">
                 Create a StudySpark workspace to plan tasks, focus sessions, and study progress with core tools that are currently free.
               </p>
               <div className="mt-8 flex justify-center">
                 <Button
                   size="lg"
                   asChild
-                  className="rounded-xl bg-white px-8 text-base font-semibold text-violet-700 hover:bg-white/90 shadow-xl"
+                  className="rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90"
                 >
                   <Link href="/signup">
                     Start Your Free Workspace <ArrowRight className="size-4 ml-2" />

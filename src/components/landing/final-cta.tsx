@@ -17,37 +17,18 @@ export function FinalCta() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="relative overflow-hidden rounded-3xl"
+          className="relative overflow-hidden rounded-2xl border border-border bg-card text-foreground"
         >
-          <div className="absolute inset-0 bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600" />
-          <m.div
-            animate={{ x: [0, 40, 0], y: [0, -30, 0], scale: [1, 1.1, 1] }}
-            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -left-20 -top-20 size-72 rounded-full bg-white/20 blur-3xl"
-          />
-          <m.div
-            animate={{ x: [0, -30, 0], y: [0, 40, 0], scale: [1, 0.9, 1] }}
-            transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -bottom-20 -right-20 size-80 rounded-full bg-fuchsia-300/30 blur-3xl"
-          />
-          <div
-            className="absolute inset-0 opacity-[0.08]"
-            style={{
-              backgroundImage:
-                "linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)",
-              backgroundSize: "32px 32px",
-            }}
-          />
 
           <div className="relative flex flex-col items-center gap-6 px-6 py-16 text-center sm:px-12 sm:py-20">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground">
               <CheckCircle2 className="size-3.5" />
               Core tools are currently free - no credit card required
             </span>
-            <h2 className="max-w-2xl text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+            <h2 className="max-w-2xl text-balance text-3xl font-medium tracking-[-0.035em] text-foreground sm:text-4xl md:text-5xl">
               Ready to organize your study week?
             </h2>
-            <p className="max-w-xl text-pretty text-base leading-relaxed text-white/85 sm:text-lg">
+            <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
               Start with one workspace for tasks, focus sessions, analytics, and
               practical study tools. Keep your academic planning calmer without
               juggling separate tabs.
@@ -56,7 +37,7 @@ export function FinalCta() {
               <Button
                 size="lg"
                 asChild
-                className="h-12 rounded-xl bg-white px-7 text-base font-semibold text-violet-700 shadow-xl shadow-black/10 transition-all hover:scale-[1.03] hover:bg-white hover:shadow-2xl"
+                className="h-11 rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90"
               >
                 <Link href="/signup">
                   Get Started Free
@@ -66,7 +47,7 @@ export function FinalCta() {
               <Button
                 size="lg"
                 asChild
-                className="h-12 rounded-xl border border-white/30 bg-white/10 px-7 text-base font-semibold text-white backdrop-blur-sm transition-all hover:scale-[1.03] hover:bg-white/20"
+                className="h-11 rounded-lg border border-border bg-transparent px-6 text-sm font-medium text-foreground shadow-none hover:bg-muted"
               >
                 <Link href="/features">
                   <Sparkles className="size-4 mr-1" />

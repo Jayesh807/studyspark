@@ -13,7 +13,6 @@ import { CommandPalette } from "./command-palette";
 import { QuickAddFAB } from "./quick-add-fab";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { OnboardingTour } from "./onboarding-tour";
-import { AnimatedBlobs } from "@/components/shared/animated-blobs";
 import { PageLoader } from "@/components/shared/feedback";
 import { Home, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -196,6 +195,18 @@ function PageRouter() {
 }
 
 export function DashboardShell({ children }: { children?: React.ReactNode }) {
+  const dashboardTheme = useAppStore((s) => s.dashboardTheme);
+  useEffect(() => {
+    // Include dialogs rendered outside the dashboard via portals.
+    const { dataset } = document.body;
+    dataset.dashboardButtons = dashboardTheme;
+    if (dashboardTheme !== "sparks") dataset.dashboardTheme = dashboardTheme;
+    return () => {
+      delete dataset.dashboardButtons;
+      delete dataset.dashboardTheme;
+    };
+  }, [dashboardTheme]);
+
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteSession, setPaletteSession] = useState(0);
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
@@ -352,7 +363,6 @@ export function DashboardShell({ children }: { children?: React.ReactNode }) {
 
   return (
     <div className="relative flex h-screen overflow-hidden">
-      <AnimatedBlobs variant="dashboard" />
       <Sidebar />
       <div className="relative flex min-w-0 flex-1 flex-col">
         <Topbar onOpenPalette={openPalette} />

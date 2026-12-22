@@ -270,11 +270,11 @@ function StatCard({
         </div>
         <div
           className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-white shadow-sm ring-1 ring-white/20 dark:ring-white/10",
+            "dashboard-icon-tile size-9 shrink-0",
             tone
           )}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="size-4" strokeWidth={1.6} aria-hidden="true" />
         </div>
       </div>
     </div>
@@ -924,31 +924,31 @@ export function TypingChallengePage() {
           icon={Gauge}
           label="WPM"
           value={<AnimatedCounter value={wpm} />}
-          tone="from-violet-500 to-cyan-500"
+          tone="text-violet-500 dark:text-violet-400"
         />
         <StatCard
           icon={Target}
           label="Accuracy"
           value={`${accuracy}%`}
-          tone="from-emerald-500 to-teal-500"
+          tone="text-emerald-600 dark:text-emerald-400"
         />
         <StatCard
           icon={XCircle}
           label="Mistakes"
           value={<AnimatedCounter value={mistakes} />}
-          tone="from-rose-500 to-pink-500"
+          tone="text-rose-500 dark:text-rose-400"
         />
         <StatCard
           icon={Clock}
           label="Time"
           value={`${elapsedSeconds.toFixed(1)}s`}
-          tone="from-amber-500 to-orange-500"
+          tone="text-amber-600 dark:text-amber-400"
         />
         <StatCard
           icon={Trophy}
           label="Score"
           value={<AnimatedCounter value={score} />}
-          tone="from-blue-500 to-indigo-500"
+          tone="text-indigo-500 dark:text-indigo-400"
         />
       </section>
 
@@ -1270,8 +1270,8 @@ export function TypingChallengePage() {
         <DialogContent className="dashboard-surface overflow-hidden rounded-lg border-border/70 p-0 shadow-2xl shadow-slate-950/20 dark:border-border/45 sm:max-w-md">
           <div className="relative p-6 text-center sm:p-8">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-amber-500/20 via-violet-500/10 to-transparent" />
-            <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/25">
-              <Trophy className="h-8 w-8" />
+            <div className="dashboard-icon-tile relative text-amber-600 dark:text-amber-400">
+              <Trophy aria-hidden="true" />
             </div>
             <DialogHeader className="relative mt-5 text-center">
               <DialogTitle className="text-2xl font-bold tracking-tight">

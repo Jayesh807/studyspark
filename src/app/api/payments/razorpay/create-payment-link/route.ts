@@ -1,7 +1,8 @@
+import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { getCurrentUser } from "@/lib/auth";
-import { isRazorpayPlanId, RAZORPAY_PLANS } from "@/lib/payments/razorpay-plans";
+import { ownsPlan, isRazorpayPlanId, RAZORPAY_PLANS } from "@/lib/payments/razorpay-plans";
 
 export const runtime = "nodejs";
 
@@ -39,6 +40,11 @@ export async function POST(req: NextRequest) {
       key_id: keyId,
       key_secret: keySecret,
     });
+
+    const profile = await db.profile.findUnique({ where: { userId: user.id } });
+    if (ownsPlan(profile, planId)) {
+      return NextResponse.json({ error: "You already own this plan." }, { status: 409 });
+    }
 
     const planInfo = RAZORPAY_PLANS[planId];
     const cleanUsername = user.username.replace(/[^a-zA-Z0-9]/g, "") || "student";
@@ -95,6 +101,10 @@ export async function POST(req: NextRequest) {
       },
       callback_url: callbackUrl,
       callback_method: "get",
+    });
+
+    await db.payment.create({
+      data: { userId: user.id, razorpayOrderId: paymentLink.id, planId, amount: planInfo.amountPaise },
     });
 
     return NextResponse.json({
