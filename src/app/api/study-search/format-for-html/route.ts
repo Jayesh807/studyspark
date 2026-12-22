@@ -1,3 +1,4 @@
+import { withFreeUse } from "@/lib/payments/ai-usage";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -27,10 +28,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Re-use the existing AI formatter — it returns clean markdown
-    const markdown = await formatStudyTextForPdf(parsed.data.text);
+    return await withFreeUse(user.id, "pdf", async () => {
+      // Re-use the existing AI formatter — it returns clean markdown
+      const markdown = await formatStudyTextForPdf(parsed.data.text);
 
-    return NextResponse.json({ markdown }, { status: 200 });
+      return NextResponse.json({ markdown }, { status: 200 });
+    });
   } catch (error) {
     console.error("format-for-html error:", error);
     const message =

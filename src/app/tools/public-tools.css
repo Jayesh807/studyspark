@@ -1,0 +1,8 @@
+/* Load editor utilities only on the public pages that use them. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@reference "tailwindcss";
+@reference "../theme.css";
+@source "../../components/tools";
+@source "../../components/ui/tabs.tsx";
+@source "../../components/ui/input.tsx";
+@source "../../components/ui/badge.tsx";

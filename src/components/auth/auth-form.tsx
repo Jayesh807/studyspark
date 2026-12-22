@@ -6,8 +6,8 @@ import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
+import { BrandMark } from "@/components/brand-mark";
 import {
-  Sparkles,
   Eye,
   EyeOff,
   Loader2,
@@ -1026,9 +1026,7 @@ export function AuthForm({ initialMode = "login" }: AuthFormProps) {
       >
         {/* Mobile logo */}
         <div className="mb-6 flex flex-col items-center text-center lg:hidden">
-          <div className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg">
-            <Sparkles className="size-6" />
-          </div>
+          <BrandMark className="size-12 rounded-xl" />
           <span className="mt-2 text-xl font-semibold tracking-tight">
             StudySpark
           </span>

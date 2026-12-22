@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { db } from "@/lib/db";
-import { getRazorpayEntitlements, isRazorpayPlanId, RAZORPAY_PLANS } from "@/lib/payments/razorpay-plans";
+import { purchasedAccess, isRazorpayPlanId } from "@/lib/payments/razorpay-plans";
 import { validatePaymentVerification } from "razorpay/dist/utils/razorpay-utils";
 
 export const runtime = "nodejs";
@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
 
   // planId/userId in the query string are NOT trusted: the Razorpay signature does not cover them.
   // They are read from the server-side payment link notes below.
+  let amount = 0;
   let planId = "";
   let userId = "";
   const razorpayPaymentId = searchParams.get("razorpay_payment_id") || "";
@@ -59,8 +60,10 @@ export async function GET(req: NextRequest) {
         linkData?.status === "paid" &&
         notesUserId &&
         isRazorpayPlanId(notesPlanId) &&
-        Number(linkData.amount_paid) >= RAZORPAY_PLANS[notesPlanId].amountPaise
+        linkData.currency === "INR" && Number(linkData.amount_paid) === Number(linkData.amount)
       ) {
+        amount = Number(linkData.amount_paid);
+        purchasedAccess(notesPlanId, amount, linkData.currency);
         planId = notesPlanId;
         userId = notesUserId;
         isVerified = true;
@@ -74,39 +77,18 @@ export async function GET(req: NextRequest) {
 
   // If verified and we have userId & valid planId, unlock entitlements in database!
   if (isVerified && userId && isRazorpayPlanId(planId)) {
-    const { unlockTenQuestions, unlockResume } = getRazorpayEntitlements(planId);
-
-    // Record the payment first so /sync-status can re-apply the unlock if the profile write fails
-    await (db as any).payment
-      ?.upsert({
-        where: { razorpayOrderId: `plink_${razorpayPaymentLinkId}` },
-        create: {
-          userId,
-          razorpayOrderId: `plink_${razorpayPaymentLinkId}`,
-          razorpayPaymentId: razorpayPaymentId,
-          planId,
-          amount: RAZORPAY_PLANS[planId].amountPaise,
-          currency: "INR",
-          status: "paid",
-        },
-        update: {},
-      })
-      .catch((e: unknown) => console.warn("[Razorpay Callback] Payment record warning:", e));
-
     let unlockFailed = false;
     try {
-      await db.profile.upsert({
-        where: { userId },
-        create: {
-          userId,
-          hasUnlockedTenQuestions: unlockTenQuestions,
-          hasUnlockedResume: unlockResume,
-        },
-        update: {
-          ...(unlockTenQuestions ? { hasUnlockedTenQuestions: true } : {}),
-          ...(unlockResume ? { hasUnlockedResume: true } : {}),
-        },
-      });
+      const flags = purchasedAccess(planId, amount, "INR");
+      const razorpayOrderId = razorpayPaymentLinkId;
+      await db.$transaction([
+        db.payment.upsert({
+          where: { razorpayOrderId },
+          create: { userId, razorpayOrderId, razorpayPaymentId, planId, amount, status: "paid" },
+          update: { status: "paid", razorpayPaymentId },
+        }),
+        db.profile.upsert({ where: { userId }, create: { userId, ...flags }, update: flags }),
+      ]);
       console.log(`[Razorpay Callback] Successfully unlocked ${planId} for user ${userId}`);
     } catch (dbErr) {
       console.error("[Razorpay Callback] Database profile unlock error:", dbErr);

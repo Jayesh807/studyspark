@@ -1,0 +1,418 @@
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/NotoSansDevanagari-Regular.ttf");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/NotoSansDevanagari-Bold.ttf");
+  font-weight: 700;
+  font-display: swap;
+}
+.notes-pdf {
+  --line: var(--border);
+  --dim: var(--muted-foreground);
+  --tint: color-mix(in srgb, #8560fe 10%, var(--card));
+  font-size: 14px;
+}
+.notes-pdf :is(button, select) {
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 8px;
+  color: inherit;
+}
+.notes-pdf button:hover,
+.notes-pdf button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.notes-pdf button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.notes-pdf :is(button, select, textarea):focus-visible {
+  outline: 2px solid #9467ff;
+  outline-offset: -2px;
+}
+.np-head,
+.np-options,
+.np-bar,
+.np-row,
+.np-count,
+.np-head p,
+.np-bar b,
+.np-options label,
+.np-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.np-head,
+.np-options,
+.np-row,
+.np-status {
+  flex-wrap: wrap;
+}
+.np-head,
+.np-status {
+  justify-content: space-between;
+}
+.np-head h1 {
+  font-size: clamp(26px, 4vw, 37px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+.np-head p,
+.np-help,
+.np-count,
+.notes-pdf small {
+  color: var(--dim);
+  font-size: 12px;
+}
+.np-head svg:not(button svg) {
+  color: #10b981;
+}
+.notes-pdf button.primary {
+  background: #6d38e3;
+  color: white;
+  padding: 13px 21px;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 12px;
+}
+.notes-pdf button.primary:hover {
+  background: #5b26d2;
+}
+.np-options {
+  margin: 22px 0 14px;
+  gap: 10px 22px;
+}
+.np-options label {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+.np-options input {
+  accent-color: #7543ed;
+  width: 17px;
+  height: 17px;
+}
+.notes-pdf select {
+  border: 1px solid var(--line);
+  background: var(--card);
+  max-width: 100%;
+}
+.np-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.np-grid > section,
+.np-summary {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  min-width: 0;
+  overflow: hidden;
+}
+.np-summary {
+  padding: 12px;
+  margin-bottom: 14px;
+  gap: 6px;
+}
+.np-bar,
+.np-count,
+.np-tools {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.np-bar b,
+.np-summary b {
+  margin-right: auto;
+}
+.np-bar button,
+.np-count button,
+.np-status button {
+  color: var(--dim);
+}
+.np-tools {
+  gap: 2px;
+  padding: 6px 10px;
+  background: var(--tint);
+}
+.notes-pdf textarea {
+  display: block;
+  background: transparent;
+  color: inherit;
+  resize: vertical;
+  width: 100%;
+  font:
+    14px/1.75 "Noto Sans",
+    "Noto Sans Devanagari",
+    sans-serif;
+}
+.np-input textarea,
+.np-edit {
+  flex: 1;
+  min-height: 350px;
+  padding: 20px;
+  resize: none;
+}
+.np-input small {
+  padding: 8px 16px;
+}
+.np-count {
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+}
+.np-count span:last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.np-status,
+.np-warning {
+  padding: 8px 0;
+  font-size: 13px;
+}
+.np-warning {
+  color: #b45309;
+}
+.dark .np-warning {
+  color: #fbbf24;
+}
+.np-stage {
+  background: var(--muted);
+  padding: 18px;
+  overflow: auto;
+  position: relative;
+  container-type: inline-size;
+}
+.np-stage[data-edit="true"] {
+  display: none;
+}
+.np-help {
+  text-align: center;
+  line-height: 1.8;
+  margin-top: 16px;
+}
+.np-tabs {
+  display: none;
+}
+.np-paper {
+  background: white;
+  color: #202637;
+  box-shadow: 0 2px 10px #15204218;
+  padding: 7.619%;
+  min-height: 141.43cqw;
+  font:
+    400 2.07cqw/1.6 "Noto Sans",
+    "Noto Sans Devanagari",
+    sans-serif;
+  overflow-wrap: anywhere;
+  orphans: 3;
+  widows: 3;
+}
+.np-paper :is(h1, h2, h3) {
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 1em 0 0.4em;
+  break-after: avoid;
+  letter-spacing: -0.02em;
+}
+.np-paper h1 {
+  font-size: 2em;
+}
+.np-paper h2 {
+  font-size: 1.45em;
+}
+.np-paper h3 {
+  font-size: 1.18em;
+}
+.np-paper > :first-child {
+  margin-top: 0;
+}
+.np-paper p {
+  white-space: pre-wrap;
+  margin: 0 0 0.75em;
+}
+.np-paper strong {
+  font-weight: 700;
+}
+.np-paper ul,
+.np-paper ol {
+  padding-left: 1.7em;
+  margin: 0 0 1em;
+  list-style: disc;
+}
+.np-paper ol {
+  list-style: decimal;
+}
+.np-paper li p {
+  margin: 0 0 0.25em;
+}
+.np-paper pre,
+.np-paper code,
+.np-paper .abstract {
+  border: 1px solid #dbe0ea;
+  background: #f6f7fa;
+  border-radius: 0.35em;
+  padding: 0.08em 0.28em;
+  white-space: pre-wrap;
+  tab-size: 4;
+  font:
+    0.92em/1.6 "JetBrains Mono",
+    Consolas,
+    "Noto Sans Devanagari",
+    monospace;
+}
+.np-paper pre,
+.np-paper .abstract {
+  padding: 1em;
+  margin: 1em 0;
+  break-inside: avoid;
+}
+.np-paper pre code {
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+}
+.np-paper .abstract {
+  font: inherit;
+  background: #f7f5ff;
+  border-left: 3px solid #7955d8;
+}
+.np-paper .abstract h2,
+.np-paper .abstract p {
+  margin: 0;
+}
+.np-paper .formula {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  break-inside: avoid;
+  overflow-x: auto;
+}
+.np-paper .display {
+  display: block;
+}
+.np-empty {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 35% 0;
+  text-align: center;
+  color: #697189;
+  font-size: 13px;
+}
+.np-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(#e4e6eb 0 10px, white 10px 32px);
+  border: 42px solid white;
+}
+@media screen {
+  .np-grid > section {
+    height: clamp(500px, 68vh, 820px);
+  }
+}
+@media screen and (max-width: 780px) {
+  .np-grid {
+    grid-template-columns: 100%;
+  }
+  .np-tabs {
+    display: flex;
+    gap: 4px;
+    margin: 14px 0 8px;
+  }
+  .np-tabs button {
+    flex: 1;
+  }
+  [data-preview="true"] .np-input,
+  [data-preview="false"] .np-output {
+    display: none;
+  }
+  .np-stage {
+    padding: 10px;
+  }
+  .np-paper {
+    font-size: max(11px, 2.07cqw);
+  }
+  .np-options {
+    gap: 12px;
+  }
+  .notes-pdf textarea {
+    font-size: 16px;
+  }
+  .np-bar {
+    padding-inline: 9px;
+    gap: 2px;
+  }
+}
+@media print {
+  /* Let the fixed dashboard overlay flow across printed pages. */
+  .study-tool-overlay:has(.notes-pdf),
+  .study-tool-overlay *:has(.notes-pdf) {
+    display: contents !important;
+  }
+  /* Exclude siblings at every level, including install prompts and portals. */
+  body:has(.np-paper) *:has(.np-paper) > :not(.np-paper):not(:has(.np-paper)),
+  body:has(.np-paper) > :not(:has(.np-paper)) {
+    display: none !important;
+  }
+  body:has(.np-paper) *:has(.np-paper) {
+    min-height: 0 !important;
+  }
+  body:has(.notes-pdf),
+  body:has(.notes-pdf) main {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    height: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  body:has(.notes-pdf)
+    :is(nextjs-portal, header, footer, nav, aside, ins.adsbygoogle),
+  .notes-pdf > :not(.np-grid),
+  .notes-pdf .np-input,
+  .notes-pdf .np-bar,
+  .notes-pdf .np-edit,
+  .np-empty,
+  .np-skeleton {
+    display: none !important;
+  }
+  .notes-pdf .np-grid,
+  .notes-pdf .np-output,
+  .notes-pdf .np-stage,
+  .notes-pdf .np-paper {
+    display: block !important;
+    overflow: visible;
+    container-type: normal;
+    background: white;
+    box-shadow: none;
+    height: auto;
+    min-height: 0;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+  }
+  .np-paper {
+    font-size: 12.3pt;
+    line-height: 1.6;
+  }
+  .np-paper .formula {
+    overflow: visible;
+  }
+}

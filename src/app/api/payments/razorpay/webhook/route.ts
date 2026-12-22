@@ -1,7 +1,6 @@
+import { settle } from "@/lib/payments/settle";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { db } from "@/lib/db";
-import { getRazorpayEntitlements, isRazorpayPlanId } from "@/lib/payments/razorpay-plans";
 
 export const runtime = "nodejs";
 
@@ -14,39 +13,6 @@ function verifyWebhookSignature(rawBody: string, signature: string, secret: stri
   const received = Buffer.from(signature, "hex");
 
   return expected.length === received.length && crypto.timingSafeEqual(expected, received);
-}
-
-async function unlockForOrder(orderId: string, razorpayPaymentId?: string) {
-  if (!(db as any).payment) return;
-
-  const payment = await (db as any).payment.findUnique({
-    where: { razorpayOrderId: orderId },
-  });
-
-  if (!payment || !isRazorpayPlanId(payment.planId)) return;
-
-  await (db as any).payment.update({
-    where: { razorpayOrderId: orderId },
-    data: {
-      ...(razorpayPaymentId ? { razorpayPaymentId } : {}),
-      status: "paid",
-    },
-  });
-
-  const { unlockTenQuestions, unlockResume } = getRazorpayEntitlements(payment.planId);
-
-  await (db.profile as any).upsert({
-    where: { userId: payment.userId },
-    create: {
-      userId: payment.userId,
-      hasUnlockedTenQuestions: unlockTenQuestions,
-      hasUnlockedResume: unlockResume,
-    },
-    update: {
-      ...(unlockTenQuestions ? { hasUnlockedTenQuestions: true } : {}),
-      ...(unlockResume ? { hasUnlockedResume: true } : {}),
-    },
-  });
 }
 
 export async function POST(req: NextRequest) {
@@ -67,14 +33,13 @@ export async function POST(req: NextRequest) {
 
   const event = JSON.parse(rawBody);
   const paymentEntity = event?.payload?.payment?.entity;
-  const orderEntity = event?.payload?.order?.entity;
-
-  if (event?.event === "payment.captured" && paymentEntity?.order_id) {
-    await unlockForOrder(paymentEntity.order_id, paymentEntity.id);
-  }
-
-  if (event?.event === "order.paid" && orderEntity?.id) {
-    await unlockForOrder(orderEntity.id);
+  if (event.event === "payment_link.paid") {
+    const link = event.payload?.payment_link?.entity;
+    if (link?.status === "paid" && paymentEntity?.id) {
+      await settle(link.id, { ...paymentEntity, order_id: link.id });
+    }
+  } else if (["payment.captured", "order.paid"].includes(event.event) && paymentEntity?.order_id) {
+    await settle(paymentEntity.order_id, paymentEntity);
   }
 
   return NextResponse.json({ received: true });

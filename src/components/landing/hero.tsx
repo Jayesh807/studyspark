@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { m } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const container = {
@@ -25,54 +25,45 @@ const item = {
 export function Hero() {
   return (
     <section
-      className="relative flex min-h-[calc(100vh-5rem)] items-center overflow-hidden pt-32 pb-20 sm:pt-40 sm:pb-32"
+      className="relative isolate flex min-h-[calc(100vh-5rem)] items-center overflow-hidden pt-28 pb-20 sm:pt-32 sm:pb-28"
       aria-label="Hero"
     >
-      {/* Floating decorative shapes */}
-      <FloatingShapes />
-
-      <div className="relative mx-auto max-w-6xl px-4">
+      <div className="relative mx-auto w-full max-w-[1600px] px-6 sm:px-10 lg:px-[6vw]">
         <m.div
           variants={container}
           initial="hidden"
           animate="visible"
-          className="mx-auto flex max-w-6xl flex-col items-center gap-7 text-center"
+          className="mx-auto flex w-full max-w-[90rem] flex-col items-center gap-5 text-center [container-type:inline-size] sm:gap-6"
         >
-          <m.div variants={item}>
-            <span className="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-5 py-2 text-sm font-semibold text-violet-600 dark:text-violet-300">
-              <Sparkles className="size-4" />
-              Your all-in-one student workspace
-            </span>
-          </m.div>
-
           <m.h1
             variants={item}
-            className="mx-auto max-w-6xl text-balance text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl md:text-7xl lg:text-[4.6rem]"
+            className="w-full text-[min(6.4cqw,7.25rem)] font-medium leading-[1.06] tracking-[-0.055em] text-foreground"
           >
-            <span className="block">AI Study Tools to Create Quizzes</span>
-            <span className="text-gradient block">
+            <span className="block whitespace-nowrap"><span className="text-gradient">AI Study</span> Tools to Create Quizzes</span>
+            <span className="block whitespace-nowrap">
               Study Guides & Practice Tests
             </span>
           </m.h1>
 
           <m.p
             variants={item}
-            className="mx-auto max-w-4xl text-pretty text-base font-medium leading-8 text-muted-foreground sm:text-lg md:text-xl md:leading-9"
+            className="max-w-3xl text-pretty text-sm font-normal leading-relaxed text-muted-foreground sm:text-base"
           >
-            StudySparks offers AI study tools to turn PDFs, lecture notes, and
-            study materials into quizzes, practice tests, questions, and study
-            guides. Create AI-generated quizzes with different question types
-            and difficulty levels to prepare smarter for exams.
+            StudySparks helps students turn PDFs and notes into AI quizzes,
+            practice tests and study guides. Ask doubts, build resumes, and use
+            free tools for PDF editing, image conversion, compression, passport
+            photos, exam form resizing, QR codes, grade calculations and focus
+            sessions.
           </m.p>
 
           <m.div
             variants={item}
-            className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-center"
+            className="mt-1 flex flex-wrap items-center justify-center gap-3"
           >
             <Button
               size="lg"
               asChild
-              className="h-16 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 px-10 text-lg font-semibold text-white shadow-xl shadow-violet-500/30 transition-all hover:shadow-2xl hover:shadow-violet-500/45 hover:brightness-110"
+              className="h-12 rounded-xl bg-[#c4b5fd] px-6 text-sm font-medium text-[#211b36] shadow-none transition-colors hover:bg-[#b6a3fa]"
             >
               <Link href="/signup">
                 Start for free
@@ -83,7 +74,7 @@ export function Hero() {
               size="lg"
               variant="outline"
               asChild
-              className="h-16 rounded-full border-violet-500/10 bg-background/80 px-10 text-lg font-semibold shadow-lg shadow-slate-900/5 backdrop-blur-sm hover:bg-background"
+              className="h-12 rounded-xl border-border bg-transparent px-6 text-sm font-medium shadow-none transition-colors hover:bg-muted"
             >
               <Link href="/features">See features</Link>
             </Button>
@@ -91,22 +82,5 @@ export function Hero() {
         </m.div>
       </div>
     </section>
-  );
-}
-
-function FloatingShapes() {
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      aria-hidden="true"
-    >
-      <div
-        className="absolute left-[8%] top-[18%] size-16 rounded-3xl bg-gradient-to-br from-violet-400/30 to-fuchsia-400/20 blur-[1px]"
-        style={{ animation: "spin 40s linear infinite", willChange: "transform" }}
-      />
-      <div className="animate-float-rotate-a absolute right-[12%] top-[12%] size-10 rounded-full bg-gradient-to-br from-fuchsia-400/30 to-rose-400/20" />
-      <div className="animate-float-rotate-b absolute bottom-[14%] left-[14%] size-12 rotate-12 rounded-2xl bg-gradient-to-br from-purple-400/30 to-violet-400/20" />
-      <div className="animate-float-y-slow absolute bottom-[22%] right-[6%] size-8 rounded-full bg-gradient-to-br from-emerald-400/25 to-teal-400/15" />
-    </div>
   );
 }

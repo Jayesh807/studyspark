@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
 import {
   Palette,
@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAppStore, type AccentColor } from "@/lib/store";
+import { useAppStore, type DashboardTheme } from "@/lib/store";
 import { useAuth } from "@/hooks/use-auth";
 import { apiFetch, handleError } from "@/lib/api";
 import { readPageCache, writePageCache } from "@/lib/page-cache";
@@ -67,29 +67,12 @@ import { cn } from "@/lib/utils";
 /*                              Constants                                     */
 /* -------------------------------------------------------------------------- */
 
-interface AccentOption {
-  hue: AccentColor;
-  label: string;
-}
-
-const ACCENT_OPTIONS: AccentOption[] = [
-  { hue: "277", label: "Violet" },
-  { hue: "300", label: "Purple" },
-  { hue: "162", label: "Emerald" },
-  { hue: "16", label: "Rose" },
-  { hue: "200", label: "Cyan" },
-  { hue: "70", label: "Amber" },
-];
-
-function accentSwatchStyle(hue: AccentColor): React.CSSProperties {
-  return { backgroundColor: `oklch(0.6 0.2 ${hue})` };
-}
-
-function accentGradientStyle(hue: string): React.CSSProperties {
-  return {
-    background: `linear-gradient(135deg, oklch(0.58 0.22 ${hue}), oklch(0.66 0.2 calc(${hue} + 40)))`,
-  };
-}
+const DASHBOARD_THEMES = [
+  { id: "sparks", name: "Sparks", colors: ["#7955ed", "#c444dd"] },
+  { id: "mono", name: "Black & White", colors: ["#191919", "#ffffff"] },
+  { id: "blue", name: "Blue", colors: ["#1d4ed8", "#60a5fa"] },
+  { id: "yellow", name: "Yellow", colors: ["#eab308", "#fde68a"] },
+] satisfies { id: DashboardTheme; name: string; colors: string[] }[];
 
 interface ThemeOption {
   value: "light" | "dark" | "system";
@@ -125,11 +108,8 @@ function SettingsSection({
   return (
     <div className="dashboard-surface p-4 sm:p-5">
         <div className="flex items-start gap-3 mb-5">
-          <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white shadow-md"
-            style={accentGradientStyle("var(--accent-color)")}
-          >
-            <Icon className="h-5 w-5" />
+          <div className="dashboard-icon-tile text-violet-500 dark:text-violet-400">
+            <Icon className="size-4" strokeWidth={1.6} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-semibold leading-tight">{title}</h3>
@@ -156,10 +136,10 @@ interface RowProps {
 
 function SettingsRow({ title, description, children, icon: Icon }: RowProps) {
   return (
-    <div className="dashboard-row flex items-center justify-between gap-4 px-3 py-3">
+    <div className="dashboard-row flex flex-wrap items-center justify-between gap-4 px-3 py-3">
       <div className="flex items-start gap-3 min-w-0">
         {Icon && (
-          <Icon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
         )}
         <div className="min-w-0">
           <div className="text-sm font-medium">{title}</div>
@@ -214,7 +194,7 @@ function ThemeToggle() {
             type="button"
             onClick={() => setTheme(opt.value)}
             className={cn(
-              "relative inline-flex h-[calc(100%-1px)] items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
+              "relative inline-flex h-[calc(100%-1px)] items-center gap-1.5 rounded-md px-1.5 sm:px-3 text-sm font-medium transition-colors",
               active
                 ? "text-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -242,65 +222,30 @@ function ThemeToggle() {
 /*                              Accent Picker                                 */
 /* -------------------------------------------------------------------------- */
 
-function AccentPicker() {
-  const accentColor = useAppStore((s) => s.accentColor);
-  const setAccentColor = useAppStore((s) => s.setAccentColor);
-
+function ColorThemePicker() {
+  const selected = useAppStore((s) => s.dashboardTheme);
+  const setTheme = useAppStore((s) => s.setDashboardTheme);
   return (
-    <div className="flex flex-wrap gap-3">
-      {ACCENT_OPTIONS.map((opt) => {
-        const active = accentColor === opt.hue;
-        return (
-          <motion.button
-            key={opt.hue}
-            type="button"
-            onClick={() => setAccentColor(opt.hue)}
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.95 }}
-            className={cn(
-              "group relative flex flex-col items-center gap-1.5 rounded-lg p-2 transition-colors",
-              active ? "bg-muted/60" : "hover:bg-muted/40"
-            )}
-            aria-label={`Set accent to ${opt.label}`}
-            aria-pressed={active}
-          >
-            <div
-              className={cn(
-                "relative flex h-10 w-10 items-center justify-center rounded-lg ring-2 ring-offset-2 ring-offset-background transition-colors",
-                active ? "ring-foreground" : "ring-transparent"
-              )}
-              style={accentSwatchStyle(opt.hue)}
-            >
-              <AnimatePresence>
-                {active && (
-                  <motion.div
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0, opacity: 0 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 500,
-                      damping: 22,
-                    }}
-                    className="absolute inset-0 flex items-center justify-center"
-                  >
-                    <Check className="h-5 w-5 text-white drop-shadow" />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-            <span
-              className={cn(
-                "text-[11px] font-medium transition-colors",
-                active ? "text-foreground" : "text-muted-foreground"
-              )}
-            >
-              {opt.label}
+    <fieldset className="pt-4">
+      <legend className="float-left mb-3 text-sm font-medium">Color theme</legend>
+      <div className="clear-both grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {DASHBOARD_THEMES.map(({ id, name, colors }) => (
+          <label key={id} className="relative cursor-pointer">
+            <input type="radio" name="dashboard-theme" value={id} checked={selected === id}
+              onChange={() => setTheme(id)} className="peer sr-only" />
+            <span className="flex h-full flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm font-medium transition-colors hover:bg-muted peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+              <span aria-hidden="true" className="flex -space-x-1">
+                {colors.map((color) => (
+                  <span key={color} className="size-4 rounded-full border border-black/15" style={{ backgroundColor: color }} />
+                ))}
+              </span>
+              {name}
+              {selected === id && <Check aria-hidden="true" className="ml-auto size-4 text-foreground" />}
             </span>
-          </motion.button>
-        );
-      })}
-    </div>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -714,7 +659,6 @@ function DeleteAccountDialog() {
 export function SettingsPage() {
   const {
     user,
-    accentColor,
     reduceMotion,
     setReduceMotion,
     sidebarOpen,
@@ -862,16 +806,17 @@ export function SettingsPage() {
           <SettingsSection
             icon={Palette}
             title="Appearance"
-            description="Pick a theme and accent color that feels like you."
+            description="Choose your display mode and dashboard colors."
             delay={0}
           >
             <SettingsRow
-              title="Theme"
+              title="Display mode"
               description="Switch between light, dark, or system appearance."
               icon={Sun}
             >
               <ThemeToggle />
             </SettingsRow>
+            <ColorThemePicker />
           </SettingsSection>
 
           {/* Preferences */}
@@ -1022,11 +967,8 @@ export function SettingsPage() {
           <div className="dashboard-surface p-4 sm:p-5">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-12 w-12 items-center justify-center rounded-lg text-white shadow-lg"
-                    style={accentGradientStyle("var(--accent-color)")}
-                  >
-                    <Sparkles className="h-6 w-6" />
+                  <div className="dashboard-icon-tile text-violet-500 dark:text-violet-400">
+                    <Sparkles className="size-4" strokeWidth={1.6} aria-hidden="true" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">

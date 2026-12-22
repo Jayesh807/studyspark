@@ -2,7 +2,6 @@ export const STUDY_LIMITS = {
   maxPdfBytes: 5 * 1024 * 1024,
   maxPages: 30,
   allowedQuizCounts: [5, 10],
-  maxDoubtsPerDocument: 10,
   minUsefulTextChars: 24,
   minStudyTextWords: 8,
   maxPdfInternalTokenRatio: 0.18,

@@ -1,3 +1,4 @@
+import { withFreeUse } from "@/lib/payments/ai-usage";
 import { NextRequest, NextResponse } from "next/server";
 import { generatedResumeSchema, resumeMakerInputSchema } from "@/lib/resume/schema";
 import { generateResume, ResumeGenerationError } from "@/lib/resume/providers";
@@ -97,52 +98,12 @@ export async function POST(req: NextRequest) {
     }
 
     const { getCurrentUser } = await import("@/lib/auth");
-    const { db } = await import("@/lib/db");
     const user = await getCurrentUser();
-
-    if (user) {
-      const profile = await (db.profile as any).findUnique({
-        where: { userId: user.id },
-        select: {
-          resumeGenerationsUsed: true,
-          hasUnlockedResume: true,
-        },
-      }).catch(() => null);
-
-      if (!profile?.hasUnlockedResume && (profile?.resumeGenerationsUsed ?? 0) >= 2) {
-        return NextResponse.json(
-          {
-            error:
-              "Free resume generation limit reached (2/2). Please upgrade to unlock lifetime access.",
-          },
-          { status: 403 }
-        );
-      }
-    }
-
-    const resume = await generateResume(parsed.data);
-
-    if (user) {
-      const profile = await (db.profile as any).findUnique({
-        where: { userId: user.id },
-        select: { hasUnlockedResume: true },
-      }).catch(() => null);
-
-      if (!profile?.hasUnlockedResume) {
-        await (db.profile as any).upsert({
-          where: { userId: user.id },
-          create: {
-            userId: user.id,
-            resumeGenerationsUsed: 1,
-          },
-          update: {
-            resumeGenerationsUsed: { increment: 1 },
-          },
-        }).catch(() => null);
-      }
-    }
-
-    return NextResponse.json({ resume }, { status: 200 });
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return await withFreeUse(user.id, "resume", async () => {
+      const resume = await generateResume(parsed.data);
+      return NextResponse.json({ resume });
+    });
   } catch (error) {
     console.error("resume-maker error:", error);
     const message =

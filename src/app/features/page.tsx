@@ -1,30 +1,14 @@
-import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo/metadata";
 import { FeaturesPage } from "@/components/features/features-page";
 
-export const metadata: Metadata = {
-  title: "Features - StudySpark",
-  description:
-    "Explore StudySpark features: smart tasks, focus timer, calendar, revision plans, speed typing practice, exam tracking, and analytics for students.",
-  alternates: {
-    canonical: "https://studysparks.cloud/features",
-  },
-  openGraph: {
-    title: "Features - StudySpark",
-    description: "Explore all the student-focused tools included in StudySpark.",
-    url: "https://studysparks.cloud/features",
-    siteName: "StudySpark",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "StudySpark Features",
-      },
-    ],
-    locale: "en_US",
-    type: "website",
-  },
-};
+const description = "Explore StudySparks planning and revision features, plus free tools for PDFs, image compression, passport photos, exam signatures and QR codes.";
+
+export const metadata = createPageMetadata({
+  title: "Student Features & Free Tools",
+  path: "/features",
+  description,
+  image: "/icon-512.png",
+});
 
 export default function FeaturesRoute() {
   return (
@@ -36,7 +20,7 @@ export default function FeaturesRoute() {
             "@context": "https://schema.org",
             "@type": "WebPage",
             name: "StudySpark Features",
-            description: "Explore all the features of StudySpark.",
+            description,
             url: "https://studysparks.cloud/features",
           }),
         }}

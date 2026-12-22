@@ -1445,6 +1445,7 @@ export async function answerGroundedDoubt(
     "- Smartly correct typos in student questions (e.g., 'motion in plain' -> 'Motion in a Plane', 'formla' -> 'formula').",
     "- If the student asks for a summary, main points, formulas, or key concepts, synthesize a clear, comprehensive breakdown from the material.",
     "- Explain concepts clearly step-by-step with bold technical terms.",
+    "- Use Markdown headings for topics, subheadings for sections and lists for steps. Separate blocks with blank lines. For comparisons, use a Markdown table with a header and separator row. Do not wrap the whole response in a code fence.",
     "- Do NOT output generic refusal lines like 'I could not find this in your PDF' unless the material is completely empty.",
     "- Do NOT use LaTeX math code ($R$) or raw backslashes. Use plain readable text (e.g., R, g = 9.8 m/s², v²/r).",
     "",
@@ -1473,7 +1474,7 @@ export async function formatStudyTextForPdf(
         "- Technical names may stay in English only when there is no natural Hindi equivalent.",
         "- If the input is already in Hindi, preserve 100% of all Hindi words, Devanagari characters, matras, and grammar exactly as written.",
         "- Format headings, questions, and answers in clean Devanagari Hindi.",
-        "- The first line must be a Hindi title starting with #."
+        "- Translate an existing title into Hindi. Do not invent a title."
       ].join("\n");
       break;
 
@@ -1557,7 +1558,7 @@ export async function formatStudyTextForPdf(
 
         "FORMATTING RULES:",
         "- Use clean Markdown.",
-        "- Use # for the main title and ## for main sections.",
+        "- Use # only for an existing title and ## for main sections.",
         "- Use ### only when useful for subtopics.",
         "- Use **bold** for critical keywords, formulas, dates, names, and concepts.",
         "- Keep paragraphs short.",
@@ -1602,11 +1603,12 @@ export async function formatStudyTextForPdf(
     modeInstructions,
     "",
     "GENERAL LAYOUT RULES:",
-    "1. TITLE: Create a clear main title on the first line starting with # (e.g. # STUDY DOCUMENT).",
-    "2. SECTIONS: Use numbered section headings with ##.",
-    "3. SUBSECTIONS & QUESTIONS: Format questions cleanly with bold text (e.g. **Q.1.**) followed by answers.",
+    "1. TITLE: Never add a title or generic document label. Use # only for a title already in the input. Otherwise start directly with the content.",
+    "2. HEADINGS: Preserve existing Markdown heading levels. Recognize standalone topic names even when written as plain or bold text. Use # for the document's existing main title, ## for each main topic and ### for its subtopics. Put each heading on its own line. Never add numbering or use a bold paragraph instead of a heading.",
+    "3. QUESTIONS: Keep individual questions as paragraphs, never headings. Preserve their original numbers. Write answers as separate paragraphs. Do not invent questions or Q&A sections.",
     "4. HIGHLIGHT BOXES & PASSAGES: Prefix reading passages or key takeaways with '> ' continuously without empty orphan '>' lines.",
-    "5. TABLES: Use standard markdown tables (| Header 1 | Header 2 |) for comparative data.",
+    "5. TABLES: Use pipe-delimited Markdown tables with a header and separator row.",
+    "6. Keep code in fenced blocks with original indentation. Use $...$ for inline TeX and $$...$$ for display equations. Keep formulas outside code and bold markers.",
     "",
     "Raw text to format:",
     input,
@@ -1623,7 +1625,7 @@ export async function formatStudyTextForPdf(
           "Rules:",
           "- Every heading and paragraph must be Hindi unless it is code, a formula, a unit, or a proper noun.",
           "- Keep the same meaning, order, examples, questions, answers, numbers, and formulas.",
-          "- Start with one Hindi # title.",
+          "- Only include a title if present in the original text.",
           "- Return only the final markdown.",
           "",
           "Raw text:",
@@ -1655,10 +1657,7 @@ export async function formatStudyTextForPdf(
     }
   }
 
-  // Fallback: Preserve exact raw input with title heading
-  const firstLine = input.trim().split("\n")[0] || "Study Document";
-  const titleHeader = /^#\s+/.test(firstLine) ? "" : `# ${firstLine.replace(/^[#\s]+/, "")}\n\n`;
-  return `${titleHeader}${input}`;
+  return input;
 }
 
 function looksLikeCompleteHindiOutput(input: string, output: string) {

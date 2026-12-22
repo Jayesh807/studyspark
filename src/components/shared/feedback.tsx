@@ -39,34 +39,23 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+    <div
       className={cn(
         "flex flex-col items-center justify-center text-center py-16 px-6",
         className
       )}
     >
-      <motion.div
-        animate={{
-          y: [0, -8, 0],
-        }}
-        transition={{
-          duration: 3,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-500/15 to-fuchsia-500/15 ring-1 ring-violet-500/20"
+      <div
+        className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-border/60 bg-muted/50 text-violet-500 dark:text-violet-400"
       >
-        <Icon className="h-9 w-9 text-violet-500" />
-      </motion.div>
+        <Icon className="size-7" strokeWidth={1.6} aria-hidden="true" />
+      </div>
       <h3 className="text-lg font-semibold mb-1.5">{title}</h3>
       <p className="text-sm text-muted-foreground max-w-sm mb-5">
         {description}
       </p>
       {action}
-    </motion.div>
+    </div>
   );
 }
 

@@ -26,6 +26,7 @@ export function createPageMetadata({
 }: PageMetadataInput): Metadata {
   const url = absoluteUrl(path);
   const imageUrl = absoluteUrl(image);
+  const useIcon = image === "/icon-512.png";
 
   return {
     title,
@@ -56,15 +57,15 @@ export function createPageMetadata({
       images: [
         {
           url: imageUrl,
-          width: 1200,
-          height: 630,
+          width: useIcon ? 512 : 1200,
+          height: useIcon ? 512 : 630,
           alt: `${SITE_DISPLAY_NAME} preview`,
         },
       ],
       locale: "en_US",
     },
     twitter: {
-      card: "summary_large_image",
+      card: useIcon ? "summary" : "summary_large_image",
       title,
       description,
       images: [imageUrl],
@@ -77,5 +78,6 @@ export function createDefaultMetadata(): Metadata {
     title: "StudySparks – AI Study Tools & PDF Quiz Generator for Exam Prep",
     description: SITE_DESCRIPTION,
     path: "/",
+    image: "/icon-512.png",
   });
 }

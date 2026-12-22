@@ -2,24 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Check,
-  Crown,
-  FileText,
-  HelpCircle,
-  Loader2,
-  Sparkles,
-  Zap,
-  X,
-  ShieldCheck,
-} from "lucide-react";
+import { AI_TOOLS, RAZORPAY_PLANS, toolIds, planIds, ownsPlan, type Access, type Usage, type RazorpayPlanId } from "@/lib/payments/razorpay-plans";
+import { ArrowRight, Check, ClipboardList, Crown, FileText, IdCard, Loader2, LockKeyhole, MessagesSquare, X } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch, handleError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-export type PlanId = "exam_10q" | "resume" | "combo";
+export type PlanId = RazorpayPlanId;
 
 interface RazorpayOptions {
   key: string;
@@ -69,15 +59,18 @@ function loadRazorpayScript(): Promise<boolean> {
 
 export function RazorpayModal({
   isOpen,
+  status,
   initialPlan = "combo",
   onClose,
   onSuccess,
 }: {
   isOpen: boolean;
+  status: Access & Usage;
   initialPlan?: PlanId;
   onClose: () => void;
   onSuccess: (planId: PlanId) => void;
 }) {
+  const [checking, setChecking] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(initialPlan);
   const [loadingPlan, setLoadingPlan] = useState<PlanId | null>(null);
@@ -94,7 +87,27 @@ export function RazorpayModal({
 
   if (!mounted || !isOpen) return null;
 
+  const checkPayment = async () => {
+    setChecking(true);
+    try {
+      const access = await apiFetch<Access>("/api/payments/razorpay/sync-status", { method: "POST" });
+      const restored = planIds.find(id => ownsPlan(access, id) && !ownsPlan(status, id));
+      if (restored) {
+        onSuccess(restored);
+        onClose();
+        toast.success("Your lifetime access has been restored.");
+      } else {
+        toast.info("No new payment confirmed. If you were charged, check again later before paying again.");
+      }
+    } catch (err) {
+      handleError(err, "Could not check payment status");
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const handlePay = async (planId: PlanId) => {
+    if (checking || loadingPlan || ownsPlan(status, planId)) return;
     setLoadingPlan(planId);
     try {
       const scriptLoaded = await loadRazorpayScript();
@@ -119,12 +132,7 @@ export function RazorpayModal({
         amount: orderData.amount,
         currency: orderData.currency,
         name: "StudySpark AI",
-        description:
-          planId === "exam_10q"
-            ? "10-Q Exam Mode Lifetime Pass"
-            : planId === "resume"
-            ? "AI Resume Builder Lifetime Pass"
-            : "All-Access AI Combo Pack",
+        description: RAZORPAY_PLANS[planId].name,
         order_id: orderData.orderId,
         theme: {
           color: "#8b5cf6",
@@ -152,9 +160,8 @@ export function RazorpayModal({
               onSuccess(planId);
               onClose();
             }
-          } catch (err) {
-            toast.error("Payment verification failed", { id: "razorpay-verify" });
-            handleError(err, "Payment verification failed");
+          } catch {
+            toast.error("Payment not confirmed. Use Check payment before paying again.", { id: "razorpay-verify" });
           } finally {
             setLoadingPlan(null);
           }
@@ -174,237 +181,104 @@ export function RazorpayModal({
     }
   };
 
-  return createPortal(
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xl overflow-y-auto animate-in fade-in duration-200">
-        <motion.div
-          initial={{ scale: 0.92, opacity: 0, y: 12 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.92, opacity: 0, y: 12 }}
-          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-4xl rounded-3xl border border-white/15 bg-slate-900/90 p-5 sm:p-7 shadow-2xl backdrop-blur-2xl my-auto text-slate-100 overflow-hidden"
-        >
-          {/* Subtle Ambient Mesh */}
-          <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-cyan-500/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl" />
+  const selected = RAZORPAY_PLANS[selectedPlan];
+  const busy = checking || !!loadingPlan;
+  const bundle = selectedPlan === "combo";
+  const icons = { exam_10q: ClipboardList, resume: IdCard, doubts: MessagesSquare, pdf: FileText };
+  const regular = toolIds.reduce((total, id) => total + RAZORPAY_PLANS[id].amountPaise, 0) / 100;
+  const price = RAZORPAY_PLANS.combo.amountPaise / 100;
 
-          {/* Close button */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-4 right-4 rounded-full p-2 text-slate-400 hover:bg-white/10 hover:text-white transition-all z-10"
-          >
-            <X className="h-5 w-5" />
+  return createPortal(
+    <div className="fixed inset-0 z-[99999] grid place-items-center bg-black/65 p-3 backdrop-blur-sm">
+      <section role="dialog" aria-modal="true" aria-labelledby="upgrade-title"
+        onKeyDown={e => { if (e.key === "Escape" && !busy) onClose(); }}
+        className="flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-background text-foreground shadow-2xl">
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          <header className="mb-5 flex items-start justify-between gap-2">
+            <div>
+              <h2 id="upgrade-title" className="text-xl font-semibold tracking-tight sm:text-2xl">Unlock AI tools</h2>
+              <p className="mt-1 text-sm text-muted-foreground">One payment for lifetime access. No renewals.</p>
+            </div>
+            <button type="button" autoFocus disabled={busy} onClick={onClose} aria-label="Close plans"
+              className="grid size-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground hover:bg-muted hover:text-foreground">
+              <X className="size-4" />
+            </button>
+          </header>
+
+          <button type="button" disabled={busy || ownsPlan(status, "combo")} aria-pressed={bundle}
+            onClick={() => setSelectedPlan("combo")}
+            className={cn("relative isolate flex w-full items-center justify-between gap-2 overflow-hidden rounded-2xl border bg-[#16161e] p-4 text-left text-white transition-colors sm:p-5",
+              bundle ? "border-[#eac986] ring-1 ring-inset ring-[#eac986]" : "border-[#605039] hover:border-[#daba80]")}>
+            <svg aria-hidden="true" viewBox="0 0 300 120" className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-auto text-[#edca8a]/20" fill="none" stroke="currentColor" strokeWidth=".65">
+              {Array.from({ length: 23 }, (_, i) => (
+                <ellipse key={i} cx="236" cy="124" rx="168" ry="57" transform={`rotate(${-65 + i * 3} 236 124)`} />
+              ))}
+            </svg>
+            <span>
+              <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#edca8a]">
+                <Crown className="size-4" strokeWidth={1.6} aria-hidden="true" /> All-access pass
+              </span>
+              <span className="mt-2 block text-base font-semibold tracking-tight sm:text-lg">{RAZORPAY_PLANS.combo.name}</span>
+              <span className="block text-xs text-slate-300">₹{regular} separately</span>
+            </span>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <span className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+                {bundle && <Check className="size-5 rounded-full bg-[#edca8a] p-1 text-black" strokeWidth={3} />}
+                ₹{price}
+              </span>
+              <span className="rounded-md bg-[#f5dca8] px-2 py-1 text-[11px] font-semibold leading-none text-[#392812]">Save ₹{regular - price}</span>
+            </span>
           </button>
 
-          {/* Header */}
-          <div className="text-center space-y-2 mb-6 sm:mb-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/10 px-3.5 py-1 text-xs font-extrabold uppercase text-amber-300 shadow-sm">
-              <Crown className="h-4 w-4 text-amber-300 animate-bounce" />
-              Sparks AI Premium Pass
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Upgrade Your AI Study Powers
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
-              Get one-time lifetime unlocks with Razorpay. No subscriptions, pay once, use forever.
-            </p>
+          <h3 className="mb-2 mt-5 text-xs font-medium text-muted-foreground">Or choose one tool</h3>
+          <div className="space-y-1">
+            {toolIds.map(id => {
+              const tool = AI_TOOLS[id];
+              const Icon = icons[id];
+              const owned = ownsPlan(status, id);
+              const active = id === selectedPlan;
+              const left = Math.max(0, tool.limit - status[tool.used]);
+              return (
+                <button key={id} type="button" aria-pressed={active} disabled={owned || busy}
+                  onClick={() => setSelectedPlan(id)}
+                  className={cn("flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors sm:gap-3 sm:px-3",
+                    active ? "border-primary/70 bg-primary/10" : "border-transparent enabled:hover:bg-muted")}>
+                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-muted/50 sm:size-9",
+                    active ? "text-foreground" : "text-muted-foreground")}>
+                    <Icon className="size-4" strokeWidth={1.65} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{tool.name}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {owned ? "Lifetime access" : left + " of " + tool.limit + " free uses left"}
+                    </span>
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums">{owned ? "Owned" : "₹" + RAZORPAY_PLANS[id].amountPaise / 100}</span>
+                  <span aria-hidden="true" className={cn("grid size-4 shrink-0 place-items-center rounded-full border",
+                    active ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/45")}>
+                    {(active || owned) && <Check className="size-3" strokeWidth={3} />}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Pricing Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            {/* Card 1: 10-Q Exam Mode */}
-            <div
-              onClick={() => setSelectedPlan("exam_10q")}
-              className={cn(
-                "relative cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all flex flex-col justify-between",
-                selectedPlan === "exam_10q"
-                  ? "border-cyan-400 bg-cyan-500/10 ring-2 ring-cyan-400/50 shadow-xl shadow-cyan-500/10 scale-[1.02]"
-                  : "border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/[0.08]"
-              )}
-            >
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
-                    Exam Mode
-                  </span>
-                  <span className="rounded-full bg-cyan-400/10 border border-cyan-400/30 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
-                    60% OFF
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-white mb-1">10-Q Test Generator</h3>
-                <p className="text-xs text-slate-400 mb-4">Unlimited 10-Question AI test generations</p>
-                <div className="flex items-baseline gap-2 mb-4">
-                  <span className="text-sm font-semibold text-slate-400 line-through">₹49</span>
-                  <span className="text-3xl font-extrabold text-white">₹19</span>
-                  <span className="text-xs text-slate-400 font-medium">/ lifetime</span>
-                </div>
-                <ul className="space-y-2 text-xs text-slate-300 mb-5">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                    <span>Unlimited 10-Question tests</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                    <span>5-Q exams 100% Free forever</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                    <span>Instant score diagnostics</span>
-                  </li>
-                </ul>
-              </div>
-              <Button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void handlePay("exam_10q");
-                }}
-                disabled={loadingPlan !== null}
-                className="w-full rounded-xl bg-cyan-600 hover:bg-cyan-500 font-bold text-white shadow-md shadow-cyan-600/20"
-              >
-                {loadingPlan === "exam_10q" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  "Unlock 10-Q (₹19)"
-                )}
-              </Button>
-            </div>
-
-            {/* Card 2: Combo Pack (BEST VALUE) */}
-            <div
-              onClick={() => setSelectedPlan("combo")}
-              className={cn(
-                "relative cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all flex flex-col justify-between md:-translate-y-2",
-                selectedPlan === "combo"
-                  ? "border-amber-400 bg-amber-500/15 ring-2 ring-amber-400 shadow-2xl shadow-amber-500/20 scale-[1.03]"
-                  : "border-amber-400/60 bg-amber-500/10 hover:border-amber-400 hover:bg-amber-500/15"
-              )}
-            >
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-0.5 text-[10px] font-extrabold uppercase text-slate-950 shadow-md">
-                ⭐ BEST VALUE - 70% OFF ⭐
-              </div>
-              <div>
-                <div className="mb-3 flex items-center justify-between pt-1">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                    All-Access Bundle
-                  </span>
-                  <span className="rounded-full bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold text-amber-200">
-                    Save ₹69
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-white mb-1">AI Combo Pack</h3>
-                <p className="text-xs text-amber-200/90 mb-4">Unlocks BOTH 10-Q Exams & AI Resume</p>
-                <div className="flex items-baseline gap-2 mb-4">
-                  <span className="text-sm font-semibold text-slate-400 line-through">₹98</span>
-                  <span className="text-3xl font-extrabold text-amber-300">₹29</span>
-                  <span className="text-xs text-slate-400 font-medium">/ lifetime</span>
-                </div>
-                <ul className="space-y-2 text-xs text-slate-200 mb-5">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                    <span className="font-bold text-white">Lifetime 10-Q Exam Generator</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                    <span className="font-bold text-white">Lifetime AI Resume Maker</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                    <span>Free Ask Doubts & Text-to-PDF</span>
-                  </li>
-                </ul>
-              </div>
-              <Button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void handlePay("combo");
-                }}
-                disabled={loadingPlan !== null}
-                className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 font-extrabold text-slate-950 shadow-lg shadow-amber-500/25"
-              >
-                {loadingPlan === "combo" ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-slate-950" />
-                ) : (
-                  "Unlock Combo (₹29)"
-                )}
-              </Button>
-            </div>
-
-            {/* Card 3: AI Resume Builder */}
-            <div
-              onClick={() => setSelectedPlan("resume")}
-              className={cn(
-                "relative cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all flex flex-col justify-between",
-                selectedPlan === "resume"
-                  ? "border-violet-400 bg-violet-500/10 ring-2 ring-violet-400/50 shadow-xl shadow-violet-500/10 scale-[1.02]"
-                  : "border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/[0.08]"
-              )}
-            >
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-violet-300">
-                    Resume Maker
-                  </span>
-                  <span className="rounded-full bg-violet-400/10 border border-violet-400/30 px-2 py-0.5 text-[10px] font-bold text-violet-300">
-                    60% OFF
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-white mb-1">AI Resume Builder</h3>
-                <p className="text-xs text-slate-400 mb-4">Unlimited recruiter-ready ATS resumes</p>
-                <div className="flex items-baseline gap-2 mb-4">
-                  <span className="text-sm font-semibold text-slate-400 line-through">₹49</span>
-                  <span className="text-3xl font-extrabold text-white">₹19</span>
-                  <span className="text-xs text-slate-400 font-medium">/ lifetime</span>
-                </div>
-                <ul className="space-y-2 text-xs text-slate-300 mb-5">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-violet-400 shrink-0" />
-                    <span>Unlimited AI Resume exports</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-violet-400 shrink-0" />
-                    <span>2 Free generations for testing</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-violet-400 shrink-0" />
-                    <span>Live preview & PDF printing</span>
-                  </li>
-                </ul>
-              </div>
-              <Button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void handlePay("resume");
-                }}
-                disabled={loadingPlan !== null}
-                className="w-full rounded-xl bg-violet-600 hover:bg-violet-500 font-bold text-white shadow-md shadow-violet-600/20"
-              >
-                {loadingPlan === "resume" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  "Unlock Resume (₹19)"
-                )}
-              </Button>
-            </div>
+        <footer className="shrink-0 border-t border-border bg-muted/20 px-4 py-4 sm:px-6">
+          <p aria-live="polite" className="mb-3 text-center text-xs text-muted-foreground">{selected.description}</p>
+          <Button type="button" className="h-11 w-full rounded-xl font-semibold" disabled={busy || ownsPlan(status, selectedPlan)} onClick={() => void handlePay(selectedPlan)}>
+            {loadingPlan ? <><Loader2 className="size-4 animate-spin" /> Processing…</> :
+              <>Pay ₹{selected.amountPaise / 100} once <ArrowRight className="size-4" aria-hidden="true" /></>}
+          </Button>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><LockKeyhole className="size-3" aria-hidden="true" /> Razorpay checkout</span>
+            <button type="button" disabled={busy} onClick={() => void checkPayment()} className="underline underline-offset-4 hover:text-foreground">
+              {checking ? "Checking payments…" : "Check payment"}
+            </button>
           </div>
-
-          {/* Footer security badge */}
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400 border-t border-white/10 pt-4">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              256-bit Secure Razorpay Payment
-            </span>
-            <span>•</span>
-            <span>Instant Access</span>
-            <span>•</span>
-            <span>100% Refund Guarantee</span>
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>,
+        </footer>
+      </section>
+    </div>,
     document.body
   );
 }

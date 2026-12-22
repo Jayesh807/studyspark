@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
 import { LazyMotion, domAnimation } from "framer-motion";
 import { Hero } from "./hero";
+import { FreeTools } from "./free-tools";
 import { Navbar } from "./navbar";
 
 const WhyStudySpark = dynamic(() =>
@@ -36,6 +37,7 @@ export function LandingPage() {
         <Navbar />
         <main>
           <Hero />
+          <FreeTools />
           <div className="landing-deferred-section">
             <WhyStudySpark />
           </div>

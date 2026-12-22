@@ -181,8 +181,8 @@ export function ContributionHeatmap() {
       {/* Header */}
       <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-lg shadow-violet-500/25">
-            <Activity className="h-5 w-5" />
+          <span className="dashboard-icon-tile text-violet-500 dark:text-violet-400">
+            <Activity className="size-4" strokeWidth={1.6} aria-hidden="true" />
           </span>
           <div>
             <h3 className="text-base font-bold tracking-tight">Study Activity</h3>

@@ -23,8 +23,8 @@ export function SectionHeading({
   const isCenter = align === "center";
   return (
     <div
-      className={cn(
-        "flex flex-col gap-4",
+        className={cn(
+          "flex flex-col gap-3",
         isCenter ? "items-center text-center" : "items-start text-left",
         className
       )}
@@ -35,7 +35,7 @@ export function SectionHeading({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground"
         >
           <span className="size-1.5 rounded-full bg-violet-500" />
           {eyebrow}
@@ -47,7 +47,7 @@ export function SectionHeading({
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
         className={cn(
-          "max-w-3xl text-balance text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl",
+          "max-w-3xl text-balance text-3xl font-medium leading-[1.12] tracking-[-0.045em] text-foreground sm:text-4xl md:text-5xl",
           isCenter ? "mx-auto" : ""
         )}
       >
@@ -61,7 +61,7 @@ export function SectionHeading({
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.12 }}
           className={cn(
-            "max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg",
+            "max-w-2xl text-pretty text-sm font-normal leading-relaxed text-muted-foreground sm:text-base",
             isCenter ? "mx-auto" : ""
           )}
         >

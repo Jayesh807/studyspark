@@ -1,8 +1,10 @@
+import { settle } from "@/lib/payments/settle";
+import Razorpay from "razorpay";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getRazorpayEntitlements, isRazorpayPlanId } from "@/lib/payments/razorpay-plans";
+import { isRazorpayPlanId } from "@/lib/payments/razorpay-plans";
 
 export const runtime = "nodejs";
 
@@ -23,7 +25,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body || {};
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if (![razorpay_order_id, razorpay_payment_id, razorpay_signature].every(value => typeof value === "string" && value.length > 0)) {
       return NextResponse.json(
         { error: "Missing required payment parameters" },
         { status: 400 }
@@ -39,14 +41,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!(db as any).payment) {
-      return NextResponse.json(
-        { error: "Payment storage is unavailable on the server" },
-        { status: 500 }
-      );
-    }
-
-    const payment = await (db as any).payment.findFirst({
+    const payment = await db.payment.findFirst({
       where: { razorpayOrderId: razorpay_order_id, userId: user.id },
     });
 
@@ -63,47 +58,32 @@ export async function POST(req: NextRequest) {
       .digest("hex");
 
     if (!signaturesMatch(generatedSignature, razorpay_signature)) {
-      await (db as any).payment.updateMany({
-        where: { razorpayOrderId: razorpay_order_id, userId: user.id },
-        data: { status: "failed" },
-      }).catch(() => null);
-
       return NextResponse.json(
         { error: "Payment verification failed. Invalid signature." },
         { status: 400 }
       );
     }
 
-    await (db as any).payment.updateMany({
-      where: { razorpayOrderId: razorpay_order_id, userId: user.id },
-      data: {
-        razorpayPaymentId: razorpay_payment_id,
-        razorpaySignature: razorpay_signature,
-        status: "paid",
-      },
-    }).catch(() => null);
-
-    const { unlockTenQuestions, unlockResume } = getRazorpayEntitlements(payment.planId);
-
-    await (db.profile as any).upsert({
-      where: { userId: user.id },
-      create: {
-        userId: user.id,
-        hasUnlockedTenQuestions: unlockTenQuestions,
-        hasUnlockedResume: unlockResume,
-      },
-      update: {
-        ...(unlockTenQuestions ? { hasUnlockedTenQuestions: true } : {}),
-        ...(unlockResume ? { hasUnlockedResume: true } : {}),
-      },
-    });
+    const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || "").trim();
+    const gateway = new Razorpay({ key_id: keyId, key_secret: secret });
+    let receipt = await gateway.payments.fetch(razorpay_payment_id);
+    if (receipt.status === "authorized") {
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      receipt = await gateway.payments.fetch(razorpay_payment_id);
+    }
+    const flags = await settle(razorpay_order_id, receipt, razorpay_signature);
+    if (!flags) {
+      return NextResponse.json({ error: "Payment not confirmed yet. Check your access before retrying." }, { status: 409 });
+    }
 
     return NextResponse.json({
       success: true,
       message: "Payment verified & entitlements unlocked successfully",
       planId: payment.planId,
-      unlockedTenQuestions: unlockTenQuestions,
-      unlockedResume: unlockResume,
+      unlockedTenQuestions: !!flags.hasUnlockedTenQuestions,
+      unlockedResume: !!flags.hasUnlockedResume,
+      unlockedPdf: !!flags.hasUnlockedPdf,
+      unlockedDoubts: !!flags.hasUnlockedDoubts,
     });
   } catch (error) {
     console.error("verify-payment error:", error);

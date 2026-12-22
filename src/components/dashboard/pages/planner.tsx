@@ -773,6 +773,7 @@ export function PlannerPage() {
             suffix: "min",
             icon: Target,
             gradient: "from-violet-500/10 to-fuchsia-500/10",
+            iconTone: "text-violet-600 dark:text-violet-400",
             ring: "ring-violet-500/15",
           },
           {
@@ -781,6 +782,7 @@ export function PlannerPage() {
             suffix: "min",
             icon: Zap,
             gradient: "from-emerald-500/10 to-green-500/10",
+            iconTone: "text-emerald-600 dark:text-emerald-400",
             ring: "ring-emerald-500/15",
           },
           {
@@ -789,6 +791,7 @@ export function PlannerPage() {
             suffix: "%",
             icon: Sparkles,
             gradient: "from-amber-500/10 to-orange-500/10",
+            iconTone: "text-amber-600 dark:text-amber-400",
             ring: "ring-amber-500/15",
           },
           {
@@ -797,6 +800,7 @@ export function PlannerPage() {
             suffix: "",
             icon: BookOpen,
             gradient: "from-cyan-500/10 to-blue-500/10",
+            iconTone: "text-cyan-600 dark:text-cyan-400",
             ring: "ring-cyan-500/15",
           },
         ].map((stat) => (
@@ -811,7 +815,7 @@ export function PlannerPage() {
             )}
           >
             <div className="flex items-center gap-2">
-              <stat.icon className="h-4 w-4 text-muted-foreground" />
+              <span className={cn("dashboard-icon-tile", stat.iconTone)}><stat.icon aria-hidden="true" /></span>
               <span className="text-[11px] font-medium text-muted-foreground">
                 {stat.label}
               </span>

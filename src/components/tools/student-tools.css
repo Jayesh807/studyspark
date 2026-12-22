@@ -1,0 +1,312 @@
+.student-tool {
+  --accent: #2563eb;
+  --light: #93c5fd;
+  width: 100%;
+  min-width: 0;
+  color: #f1f5f9;
+  font-size: 14px;
+  line-height: 1.6;
+  color-scheme: dark;
+}
+.student-tool.kit {
+  --accent: #dc382e;
+  --light: #fda49a;
+}
+.student-tool h1,
+.student-tool h2,
+.student-tool h3 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.student-tool h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(22px, 3vw, 31px);
+}
+.student-tool h1 svg {
+  color: var(--light);
+}
+.student-tool h2 {
+  font-size: 18px;
+  margin-right: auto;
+}
+.student-tool p,
+.student-tool small {
+  color: #aab9cd;
+  overflow-wrap: anywhere;
+}
+.student-tool > p {
+  margin: 6px 0 18px;
+}
+.student-tool [role="alert"] {
+  color: #fdba74;
+}
+.student-tool :is(input:not([type="checkbox"]), select, button),
+.student-tool .st-primary {
+  border-radius: 11px;
+  border: 1px solid #ffffff24;
+  background: #0b1326;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.student-tool :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+}
+.student-tool button,
+.student-tool .st-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.student-tool button:hover:not(:disabled),
+.student-tool [data-over="true"] {
+  border-color: var(--light);
+}
+.student-tool button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.student-tool button svg {
+  width: 16px;
+  height: 16px;
+}
+.student-tool .st-primary,
+.student-tool .st-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.student-tool :focus-visible {
+  outline: 2px solid var(--light);
+  outline-offset: 2px;
+}
+.student-tool label {
+  display: grid;
+  gap: 5px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.student-tool fieldset {
+  min-width: 0;
+}
+.st-row,
+.st-tabs,
+.st-status {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.st-tabs,
+.st-status {
+  margin-bottom: 16px;
+}
+.st-actions {
+  margin-top: 16px;
+}
+.st-status {
+  padding: 12px;
+  justify-content: space-between;
+  border-radius: 12px;
+  background: #172138;
+  overflow-wrap: anywhere;
+}
+.st-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 32%);
+  gap: 16px;
+  align-items: start;
+}
+.st-panel {
+  min-width: 0;
+  background: #0b1222;
+  border: 1px solid #ffffff1c;
+  border-radius: 18px;
+  padding: clamp(12px, 2vw, 23px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.st-panel p {
+  font-size: 13px;
+}
+.st-panel .st-row > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.st-panel .st-row > label input {
+  max-width: 80px;
+}
+.st-fields {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 35px;
+  gap: 8px;
+  align-items: center;
+}
+.st-fields span {
+  color: #aab9cd;
+  font-size: 12px;
+}
+.st-fields button {
+  padding: 10px;
+}
+.st-result {
+  background: linear-gradient(145deg, #14284a, #0b1222);
+}
+.st-result strong {
+  color: var(--light);
+  font-size: clamp(25px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.st-chart {
+  border-top: 1px solid #ffffff20;
+  padding-top: 14px;
+}
+.st-chart div {
+  margin-top: 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.st-chart meter {
+  display: block;
+  width: 100%;
+  height: 16px;
+}
+.st-chart meter::-webkit-meter-optimum-value {
+  background: var(--light);
+}
+.student-tool .st-drop {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  padding: 65px 16px;
+  background: #fb663708;
+  border: 2px dashed #ef704766;
+  border-radius: 20px;
+  font-weight: 400;
+  color: #bac7d9;
+}
+.student-tool .st-drop svg {
+  width: 46px;
+  height: 46px;
+  color: var(--light);
+}
+.st-drop strong {
+  font-size: 21px;
+  color: white;
+}
+.st-drop .st-primary {
+  padding: 11px 26px;
+}
+.st-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr));
+  gap: 10px;
+}
+.st-sheet {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+  background: #111c31;
+  cursor: grab;
+}
+.st-sheet[data-selected="true"] {
+  border-color: #fa786377;
+}
+.st-sheet label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.st-sheet input {
+  accent-color: var(--accent);
+}
+.st-thumb {
+  aspect-ratio: 1;
+  background: no-repeat center/contain;
+  margin: 10px auto;
+}
+.st-sheet small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-sheet .st-row {
+  margin-top: 6px;
+  gap: 3px;
+}
+.st-sheet .st-row button {
+  padding: 8px 2px;
+  flex: 1;
+}
+.grade-report {
+  display: none;
+}
+@media (max-width: 800px) {
+  .st-columns {
+    grid-template-columns: 100%;
+  }
+  .st-fields {
+    gap: 4px;
+    grid-template-columns: 1.4fr 1fr 1fr 32px;
+  }
+  .student-tool .st-fields input:not([type="checkbox"]) {
+    padding: 10px 4px;
+  }
+  .st-tabs button {
+    flex-grow: 1;
+  }
+}
+@media print {
+  body:has(.grade-report) > :not(:has(.grade-report)),
+  body:has(.grade-report)
+    *:has(.grade-report)
+    > :not(.grade-report):not(:has(.grade-report)) {
+    display: none !important;
+  }
+  body:has(.grade-report) *:has(.grade-report) {
+    display: contents !important;
+  }
+  body:has(.grade-report) {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    margin: 0 !important;
+  }
+  .student-tool .grade-report {
+    display: block;
+    color: #111;
+    color-scheme: light;
+    font-size: 12pt;
+  }
+  .grade-report p {
+    color: #222;
+  }
+  .grade-report table {
+    width: 100%;
+    margin: 20px 0;
+    text-align: left;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .grade-report :is(th, td) {
+    border-bottom: 1px solid #ddd;
+    overflow-wrap: anywhere;
+    padding: 6px;
+  }
+  .grade-report tr {
+    break-inside: avoid;
+  }
+}

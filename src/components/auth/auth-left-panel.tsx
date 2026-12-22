@@ -1,8 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { BrandMark } from "@/components/brand-mark";
 import {
-  Sparkles,
   ListChecks,
   Timer,
   BarChart3,
@@ -69,9 +69,7 @@ export function AuthLeftPanel() {
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 flex items-center gap-3"
       >
-        <div className="grid size-12 place-items-center rounded-2xl bg-white/15 backdrop-blur-md ring-1 ring-white/30 shadow-lg">
-          <Sparkles className="size-6" />
-        </div>
+        <BrandMark className="size-12 rounded-xl" />
         <span className="text-2xl font-semibold tracking-tight">StudySpark</span>
       </motion.div>
 

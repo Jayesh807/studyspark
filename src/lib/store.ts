@@ -21,6 +21,7 @@ export type AppView =
   | "planner"
   | "settings";
 
+export type DashboardTheme = "sparks" | "mono" | "blue" | "yellow";
 export type AccentColor = "277" | "300" | "162" | "16" | "200" | "70";
 export type FocusTimerMode = "focus" | "short" | "long";
 
@@ -49,6 +50,8 @@ interface AppState {
   mobileSidebarOpen: boolean;
 
   // Settings
+  dashboardTheme: DashboardTheme;
+  setDashboardTheme: (theme: DashboardTheme) => void;
   accentColor: AccentColor;
   reduceMotion: boolean;
   soundEnabled: boolean;
@@ -99,6 +102,8 @@ export const useAppStore = create<AppState>()(
       sidebarOpen: true,
       mobileSidebarOpen: false,
 
+      dashboardTheme: "sparks",
+      setDashboardTheme: (dashboardTheme) => set({ dashboardTheme }),
       accentColor: "277",
       reduceMotion: true,
       soundEnabled: true,
@@ -241,6 +246,7 @@ export const useAppStore = create<AppState>()(
       name: "studyspark-storage",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
+        dashboardTheme: state.dashboardTheme,
         soundEnabled: state.soundEnabled,
         sidebarOpen: state.sidebarOpen,
         focusTimerMode: state.focusTimerMode,

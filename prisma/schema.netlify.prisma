@@ -90,6 +90,10 @@ model Profile {
   resumeGenerationsUsed   Int      @default(0)
   hasUnlockedTenQuestions Boolean  @default(false)
   hasUnlockedResume       Boolean  @default(false)
+  doubtsUsed              Int      @default(0)
+  pdfGenerationsUsed      Int      @default(0)
+  hasUnlockedDoubts       Boolean  @default(false)
+  hasUnlockedPdf          Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -269,7 +273,7 @@ model Payment {
   razorpayOrderId   String   @unique
   razorpayPaymentId String?  @unique
   razorpaySignature String?
-  planId            String   // "exam_10q", "resume", "combo"
+  planId            String   // Razorpay plan ID
   amount            Int      // in paise
   currency          String   @default("INR")
   status            String   @default("created") // created, paid, failed

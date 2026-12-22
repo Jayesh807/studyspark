@@ -103,7 +103,7 @@ interface StatCardProps {
   value: number;
   decimals?: number;
   suffix?: string;
-  gradient: string;
+  iconTone: string;
 }
 
 function StatCard({
@@ -112,7 +112,7 @@ function StatCard({
   value,
   decimals = 0,
   suffix,
-  gradient,
+  iconTone,
 }: StatCardProps) {
   return (
     <div className="dashboard-surface relative overflow-hidden p-3 sm:p-4">
@@ -124,12 +124,9 @@ function StatCard({
           </p>
         </div>
         <div
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white shadow-sm ring-1 ring-white/20 dark:ring-white/10",
-            gradient
-          )}
+          className={cn("dashboard-icon-tile", iconTone)}
         >
-          <Icon className="h-4.5 w-4.5 text-white" />
+          <Icon aria-hidden="true" />
         </div>
       </div>
     </div>
@@ -942,27 +939,27 @@ export function SubjectsPage() {
               icon={BookOpen}
               label="Total subjects"
               value={stats.total}
-              gradient="bg-gradient-to-br from-violet-500 to-fuchsia-500"
+              iconTone="text-violet-600 dark:text-violet-400"
             />
             <StatCard
               icon={GraduationCap}
               label="Total credits"
               value={stats.credits}
-              gradient="bg-gradient-to-br from-fuchsia-500 to-pink-500"
+              iconTone="text-fuchsia-600 dark:text-fuchsia-400"
             />
             <StatCard
               icon={CheckCircle2}
               label="Avg. attendance"
               value={stats.avgAttendance}
               suffix="%"
-              gradient="bg-gradient-to-br from-emerald-500 to-teal-500"
+              iconTone="text-emerald-600 dark:text-emerald-400"
             />
             <StatCard
               icon={TrendingUp}
               label="Avg. progress"
               value={stats.avgProgress}
               suffix="%"
-              gradient="bg-gradient-to-br from-amber-500 to-orange-500"
+              iconTone="text-amber-600 dark:text-amber-400"
             />
           </>
         )}

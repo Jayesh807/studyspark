@@ -686,7 +686,7 @@ export function TodosPage() {
               icon={ListTodo}
               label="Total Tasks"
               value={stats.total}
-              iconBg="bg-violet-500/15 text-violet-600 dark:text-violet-400"
+              iconBg="text-violet-600 dark:text-violet-400"
             />
           </StaggerItem>
           <StaggerItem>
@@ -694,7 +694,7 @@ export function TodosPage() {
               icon={CheckCircle2}
               label="Completed"
               value={stats.completed}
-              iconBg="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              iconBg="text-emerald-600 dark:text-emerald-400"
             />
           </StaggerItem>
           <StaggerItem>
@@ -702,7 +702,7 @@ export function TodosPage() {
               icon={ClipboardList}
               label="In Progress"
               value={stats.inProgress}
-              iconBg="bg-amber-500/15 text-amber-600 dark:text-amber-400"
+              iconBg="text-amber-600 dark:text-amber-400"
             />
           </StaggerItem>
           <StaggerItem>
@@ -929,12 +929,9 @@ function StatCard({
     <GlassCard className={cn("p-4 sm:p-5 relative overflow-hidden")}>
       <div className="relative">
         <div
-          className={cn(
-            "inline-flex h-10 w-10 items-center justify-center rounded-xl mb-3",
-            iconBg
-          )}
+          className={cn("dashboard-icon-tile mb-3", iconBg)}
         >
-          <Icon className="h-5 w-5" />
+          <Icon aria-hidden="true" />
         </div>
         <div className="text-3xl font-bold tracking-tight">
           <AnimatedCounter value={value} />
