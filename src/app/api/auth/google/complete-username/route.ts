@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import {
   clearGooglePendingCookie,
   getGooglePendingProfile,
+  getSessionProfile,
   setAuthCookie,
 } from "@/lib/auth";
 
@@ -52,10 +53,8 @@ export async function POST(req: Request) {
     });
     if (existingGoogleUser) {
       await clearGooglePendingCookie();
+      const profile = await getSessionProfile(existingGoogleUser.id);
       await setAuthCookie(existingGoogleUser.id);
-      const profile = await db.profile.findUnique({
-        where: { userId: existingGoogleUser.id },
-      });
       return NextResponse.json({
         user: {
           id: existingGoogleUser.id,
@@ -103,11 +102,8 @@ export async function POST(req: Request) {
     });
 
     await clearGooglePendingCookie();
+    const profile = await getSessionProfile(user.id);
     await setAuthCookie(user.id);
-
-    const profile = await db.profile.findUnique({
-      where: { userId: user.id },
-    });
 
     return NextResponse.json({
       user: { id: user.id, username: user.username, email: user.email },

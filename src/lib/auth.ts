@@ -167,6 +167,17 @@ export async function getToken(): Promise<string | undefined> {
   return cookieStore.get(TOKEN_NAME)?.value;
 }
 
+// Session reads must remain independent of optional AI billing columns.
+export function getSessionProfile(userId: string) {
+  return db.profile.findUnique({
+    where: { userId },
+    select: {
+      id: true, userId: true, bio: true, goal: true, targetHours: true,
+      college: true, course: true, semester: true, avatar: true, studyStreak: true,
+    },
+  });
+}
+
 export async function getCurrentUser() {
   const token = await getToken();
   if (!token) return null;

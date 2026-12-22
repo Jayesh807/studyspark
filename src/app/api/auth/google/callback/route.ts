@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
 
     const existingGoogleUser = await db.user.findUnique({
       where: { googleId: profile.googleId },
-      include: { profile: true },
+      select: { id: true },
     });
 
     if (existingGoogleUser) {

@@ -335,7 +335,7 @@ function parseMarkdownQuiz(text: string, questionCount: number): StudyQuizItem[]
     if (optionMatch && current) {
       const rawOption = optionMatch[2].trim();
       const isAnswer =
-        /✅|✔|correct answer|answer/i.test(rawOption) ||
+        /✅|✔|\((?:correct|correct answer|answer)\)/i.test(rawOption) ||
         /\*\*/.test(rawOption);
       const option = rawOption
         .replace(/✅|✔/g, "")
@@ -349,7 +349,7 @@ function parseMarkdownQuiz(text: string, questionCount: number): StudyQuizItem[]
     }
 
     // Handle "Answer: X" line (letter or full text)
-    const answerLineMatch = line.match(
+    const answerLineMatch = line.replace(/\*\*/g, "").match(
       /^(?:[-*]\s*)?(?:answer|correct answer)\s*[:.]\s*(.+)/i
     );
     if (answerLineMatch && current) {
@@ -701,15 +701,18 @@ function normalizeQuizItem(item: StudyQuizItem): StudyQuizItem {
   return normalizedItem;
 }
 
-function parseQuizItems(text: string, questionCount: number) {
+function parseQuizItems(text: string, questionCount: number, batchType?: StudyQuizItem["type"]) {
   const normalized = preprocessQuizText(text);
+  // A provider can return a whole exam for a section request. Keep explicit types.
+  const normalize = (item: StudyQuizItem) =>
+    normalizeQuizItem({ ...item, type: item.type ?? batchType });
 
   try {
     const json = JSON.parse(extractJsonObject(normalized));
     const parsed = quizResponseSchema.safeParse(json);
     const items = parsed.success ? parsed.data.questions : quizItemsFromUnknown(json);
     if (items.length) {
-      return items.map(normalizeQuizItem).filter(isUsableQuizItem);
+      return items.map(normalize).filter(isUsableQuizItem);
     }
   } catch {
     // Try markdown below.
@@ -717,7 +720,7 @@ function parseQuizItems(text: string, questionCount: number) {
 
   return parseMarkdownQuiz(normalized, questionCount)
     .concat(parseAnswerLineQuiz(normalized, questionCount))
-    .map(normalizeQuizItem)
+    .map(normalize)
     .filter(isUsableQuizItem);
 }
 
@@ -939,11 +942,11 @@ async function generatePremiumQuizBatch(
     batch.type === "numerical" ? 4000 : 3200,
     { jsonMode: true }
   );
-  const parsedItems = parseQuizItems(responseText, batch.count);
-  const usableItems = dedupeQuizItems(parsedItems)
-    .map((item) => normalizeQuizItem({ ...item, type: batch.type }))
-    .filter(isUsableQuizItem)
-    .filter((item) => item.type === batch.type)
+  const parsedItems = parseQuizItems(responseText, batch.count, batch.type);
+  const seen = new Set(existingQuestions.map(quizTextKey));
+  const usableItems = dedupeQuizItems(parsedItems.filter(
+    item => item.type === batch.type && !seen.has(quizTextKey(item.question))
+  ))
     .slice(0, batch.count);
 
   if (usableItems.length < batch.count) {

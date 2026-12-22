@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { setAuthCookie, setGooglePendingCookie } from "@/lib/auth";
+import { getSessionProfile, setAuthCookie, setGooglePendingCookie } from "@/lib/auth";
 import { verifyGoogleIdToken } from "@/lib/google-auth";
 
 const credentialSchema = z.object({
@@ -27,10 +27,8 @@ export async function POST(req: Request) {
     });
 
     if (existingGoogleUser) {
+      const profile = await getSessionProfile(existingGoogleUser.id);
       await setAuthCookie(existingGoogleUser.id);
-      const profile = await db.profile.findUnique({
-        where: { userId: existingGoogleUser.id },
-      });
 
       return NextResponse.json({
         user: {

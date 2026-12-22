@@ -147,7 +147,9 @@ describe("generateGroundedQuiz", () => {
     const questions = await generateGroundedQuiz(baseContext, 5);
 
     expect(questions).toHaveLength(5);
-    expect(questions[2].options).toEqual(["True", "False"]);
+    expect(questions[0].answer).toBe("Reviewing core ideas before advanced problems");
+    expect(questions[1].answer).toBe("Examples connect definitions with applications");
+    expect(questions.every(q => q.type === "single" && q.options.length === 4)).toBe(true);
   });
 
   test("builds PDF-grounded fallback questions when AI output cannot be parsed", async () => {
@@ -165,7 +167,13 @@ describe("generateGroundedQuiz", () => {
     const questions = await generateGroundedQuiz(baseContext, 5);
 
     expect(questions).toHaveLength(5);
-    expect(questions.every((question) => question.answer === "True")).toBe(true);
+    expect(new Set(questions.map(q => q.question)).size).toBe(5);
+    for (const item of questions) {
+      expect(item.type).toBe("single");
+      expect(new Set(item.options).size).toBe(4);
+      expect(item.options).toContain(item.answer);
+      expect(baseContext.toLowerCase()).toContain(item.answer.toLowerCase());
+    }
   });
 
   test("rejects AI questions with duplicate option text", async () => {
