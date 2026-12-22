@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getSessionProfile } from "@/lib/auth";
 
 export async function GET() {
   try {
@@ -12,9 +11,7 @@ export async function GET() {
       return NextResponse.json({ user: null, profile: null }, { status: 200 });
     }
 
-    const profile = await db.profile.findUnique({
-      where: { userId: user.id },
-    });
+    const profile = await getSessionProfile(user.id);
 
     return NextResponse.json({
       user: {
