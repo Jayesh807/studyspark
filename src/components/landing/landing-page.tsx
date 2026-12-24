@@ -1,3 +1,4 @@
+import {Placement} from "@/components/site-content";
 import dynamic from "next/dynamic";
 import { LazyMotion, domAnimation } from "framer-motion";
 import { Hero } from "./hero";
@@ -36,7 +37,9 @@ export function LandingPage() {
       <div className="min-h-screen">
         <Navbar />
         <main>
-          <Hero />
+          <Placement place="Homepage">
+            <Hero />
+          </Placement>
           <FreeTools />
           <div className="landing-deferred-section">
             <WhyStudySpark />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { m } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useHeroCopy } from "@/components/site-content";
 
 const container = {
   hidden: { opacity: 1 },
@@ -23,6 +24,10 @@ const item = {
 };
 
 export function Hero() {
+  const { heading1, heading2, description, banner } = useHeroCopy();
+  const words = heading1.split(/\s+/);
+  const accent = words.slice(0, 2).join(" ");
+  const rest = words.slice(2).join(" ");
   return (
     <section
       className="relative isolate flex min-h-[calc(100vh-5rem)] items-center overflow-hidden pt-28 pb-20 sm:pt-32 sm:pb-28"
@@ -35,13 +40,16 @@ export function Hero() {
           animate="visible"
           className="mx-auto flex w-full max-w-[90rem] flex-col items-center gap-5 text-center [container-type:inline-size] sm:gap-6"
         >
+          {banner?.name && <span className="text-sm text-violet-200">{banner.name}</span>}
           <m.h1
             variants={item}
             className="w-full text-[min(6.4cqw,7.25rem)] font-medium leading-[1.06] tracking-[-0.055em] text-foreground"
           >
-            <span className="block whitespace-nowrap"><span className="text-gradient">AI Study</span> Tools to Create Quizzes</span>
             <span className="block whitespace-nowrap">
-              Study Guides & Practice Tests
+              <span className="text-gradient">{accent}</span>{rest && " " + rest}
+            </span>
+            <span className="block whitespace-nowrap">
+              {heading2}
             </span>
           </m.h1>
 
@@ -49,11 +57,7 @@ export function Hero() {
             variants={item}
             className="max-w-3xl text-pretty text-sm font-normal leading-relaxed text-muted-foreground sm:text-base"
           >
-            StudySparks helps students turn PDFs and notes into AI quizzes,
-            practice tests and study guides. Ask doubts, build resumes, and use
-            free tools for PDF editing, image conversion, compression, passport
-            photos, exam form resizing, QR codes, grade calculations and focus
-            sessions.
+            {description}
           </m.p>
 
           <m.div
@@ -65,8 +69,8 @@ export function Hero() {
               asChild
               className="h-12 rounded-xl bg-[#c4b5fd] px-6 text-sm font-medium text-[#211b36] shadow-none transition-colors hover:bg-[#b6a3fa]"
             >
-              <Link href="/signup">
-                Start for free
+              <Link href={banner?.url || "/signup"}>
+                {banner?.url ? banner.button || "Learn more" : "Start for free"}
                 <ArrowRight className="ml-2 size-5" />
               </Link>
             </Button>

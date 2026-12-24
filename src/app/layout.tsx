@@ -1,3 +1,4 @@
+import {SiteContent} from "@/components/site-content";
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import Script from "next/script";
@@ -68,14 +69,8 @@ export const metadata: Metadata = {
   creator: "StudySpark",
   publisher: "StudySpark",
   icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
-      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
-    shortcut: "/favicon.ico",
+    icon: "/api/site-icon",
+    shortcut: "/api/site-icon",
     apple: "/apple-touch-icon.png",
   },
   manifest: "/site.webmanifest",
@@ -130,7 +125,7 @@ export default function RootLayout({
             <TopProgressBar />
           </Suspense>
           <AccentColorApplier />
-          {children}
+          <SiteContent>{children}</SiteContent>
           <PwaInstallPrompt />
           <Toaster position="top-right" richColors closeButton />
         </ThemeProvider>

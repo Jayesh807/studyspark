@@ -1,0 +1,235 @@
+.ssAdmin {
+  --line: color-mix(in srgb, currentColor 14%, transparent);
+  --quiet: color-mix(in srgb, currentColor 70%, transparent);
+  --tint: color-mix(in srgb, currentColor 4%, transparent);
+  display: flex;
+  min-height: 100dvh;
+  line-height: 1.5;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ssAdmin aside {
+  width: 235px;
+  flex: none;
+  padding: 32px 18px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ssAdmin nav {
+  display: grid;
+  gap: 5px;
+  margin: 25px 0;
+}
+.ssAdmin main {
+  min-width: 0;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 64px);
+}
+.ssAdmin h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.ssAdmin h2,
+.ssAdmin aside strong {
+  font-size: 19px;
+  font-weight: 600;
+}
+.ssAdmin :is(header, button, a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ssAdmin header {
+  margin: 9px 0;
+}
+.ssAdmin main > header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.ssAdmin :is(button, a) {
+  padding: 9px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.ssAdmin :is(button, input:not([type="checkbox"]), select) {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ssAdmin button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ssAdmin :is(button, a):hover,
+.ssAdmin [aria-current="page"] {
+  background: var(--tint);
+}
+.ssAdmin button.primary {
+  background: #6041c6;
+  color: white;
+  border-color: transparent;
+}
+.ssAdmin :is(section, article),
+.adSkeleton {
+  border: 1px solid var(--line);
+  padding: 20px;
+  border-radius: 14px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.ssAdmin section,
+.ssAdmin label {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+}
+.ssAdmin label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.ssAdmin :is(input:not([type="checkbox"]), select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  background: var(--background);
+  color: inherit;
+}
+.ssAdmin input[type="color"] {
+  height: 44px;
+}
+.ssAdmin :is(small, p) {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.ssAdmin [role="alert"] {
+  padding: 16px;
+  background: #ef494919;
+  border: 1px solid #e35d5d;
+  border-radius: 12px;
+}
+.ssAdmin form,
+.adGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+.ssAdmin .adGrid:has(article > small) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 157px), 1fr));
+}
+.adGrid strong {
+  display: block;
+  font-size: 17px;
+  margin-top: 10px;
+}
+.ssAdmin .adLogin,
+.adSkeleton {
+  max-width: 450px;
+  width: 95%;
+  margin: auto;
+  padding: 32px;
+  gap: 20px;
+}
+.adSkeleton {
+  background: var(--tint);
+  height: 270px;
+}
+@media (max-width: 850px) {
+  .ssAdmin {
+    flex-direction: column;
+  }
+  .ssAdmin aside {
+    width: 100%;
+    padding: 15px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ssAdmin nav {
+    display: flex;
+    width: 100%;
+    overflow: auto;
+    margin: 0;
+  }
+  .ssAdmin nav a {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+}
+
+.ssAdmin textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--background);
+  border-radius: 8px;
+  resize: vertical;
+}
+.ssAdmin .homepage-banner {
+  container-type: inline-size;
+  pointer-events: none;
+}
+.ssAdmin .homepage-banner > section {
+  display: flex;
+  border: 0;
+  margin: 0;
+  border-radius: 0;
+  min-height: 33cqw;
+  padding: 4cqw 0;
+}
+.ssAdmin .homepage-banner > section > div {
+  padding-inline: 5cqw;
+}
+.ssAdmin .homepage-banner > section > div > div {
+  gap: 2cqw;
+}
+.ssAdmin .homepage-banner h1 {
+  font-size: 6.4cqw;
+}
+.ssAdmin .homepage-banner p {
+  font-size: 2cqw;
+  color: #c8c9df;
+}
+.ssAdmin .homepage-banner a {
+  font-size: 2cqw;
+  padding: 1cqw;
+  height: auto;
+}
+@container (max-width: 340px) {
+  .ssAdmin .homepage-banner > img {
+    width: 220%;
+    max-width: none;
+    right: 0;
+    top: 0;
+    transform: none;
+  }
+  .ssAdmin .homepage-banner > section {
+    padding: 64cqw 0 6cqw;
+    background: linear-gradient(transparent 46cqw, #080923 71cqw);
+  }
+  .ssAdmin .homepage-banner > section > div > div {
+    width: 100%;
+  }
+  .ssAdmin .homepage-banner :is(p, a) {
+    font-size: 4cqw;
+  }
+}
+
+.ssAdmin button.danger {
+  color: #fff;
+  background: #b42332;
+  border-color: transparent;
+  justify-self: start;
+}
+.ssAdmin button.danger:hover {
+  background: #921d29;
+}
