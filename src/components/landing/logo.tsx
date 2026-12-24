@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import {SiteName} from "@/components/site-content";
 import { BrandMark } from "@/components/brand-mark";
 
 interface LogoProps {
@@ -24,7 +25,7 @@ export function Logo({ className, showWordmark = true, onClick }: LogoProps) {
       <BrandMark />
       {showWordmark && (
         <span className="text-lg font-bold tracking-tight">
-          Study <span className="text-gradient">Sparks</span>
+          <SiteName>Study <span className="text-gradient">Sparks</span></SiteName>
         </span>
       )}
     </button>

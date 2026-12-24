@@ -27,6 +27,7 @@ import { useAppStore, type AppView } from "@/lib/store";
 import { getRouteForView, navigateToView } from "@/lib/routes";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
+import {SiteName} from "@/components/site-content";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -71,7 +72,7 @@ function BrandLogo({ collapsed }: { collapsed: boolean }) {
       {collapsed ? null : (
         <div className="flex flex-col items-start overflow-hidden">
           <span className="text-base font-bold leading-none tracking-tight text-foreground">
-            Study Sparks
+            <SiteName>Study Sparks</SiteName>
           </span>
           <span className="text-[10px] font-medium text-muted-foreground leading-none mt-0.5">
             Student Analytics

@@ -60,3 +60,5 @@ server.log
 
 # Separate mobile app repo (not part of the web deploy)
 /studyspark-mobile-expo/
+
+/src/generated/admin/

@@ -1,5 +1,6 @@
 "use client";
 
+import {Placement} from "@/components/site-content";
 import "@/styles/dashboard.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -177,6 +178,10 @@ function PageRouter() {
 
   return (
     <main ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin scroll-smooth">
+      <Placement
+        place="Dashboard"
+        showBanners={currentView === "dashboard" || currentView === "studySearch"}
+      />
       <div className="mx-auto w-full max-w-[1400px] px-3 pt-1 pb-24 sm:p-4 lg:p-5">
         <AnimatePresence mode="wait">
           <motion.div

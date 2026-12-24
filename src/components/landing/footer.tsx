@@ -1,23 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Instagram, Linkedin, Heart, Youtube } from "lucide-react";
+import {Heart} from "lucide-react";
+import {Links} from "@/components/site-content";
 import { Logo } from "./logo";
 import { FOOTER_LINK_GROUPS } from "@/content/navigation";
-
-function XIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      stroke="none"
-      {...props}
-    >
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
 
 interface FooterColumn {
   title: string;
@@ -25,25 +12,6 @@ interface FooterColumn {
 }
 
 const COLUMNS: FooterColumn[] = FOOTER_LINK_GROUPS;
-
-const SOCIALS = [
-  {
-    icon: Instagram,
-    label: "Instagram",
-    href: "https://www.instagram.com/studysparks.cloud/",
-  },
-  {
-    icon: Youtube,
-    label: "YouTube",
-    href: "https://www.youtube.com/channel/UCpygC2ZTTUE8RKpt9SuA9Ow",
-  },
-  { icon: XIcon, label: "X", href: "https://x.com/Jayesho1" },
-  {
-    icon: Linkedin,
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/in/jayesh-malviya-b30229318/",
-  },
-];
 
 export function Footer() {
   return (
@@ -61,18 +29,7 @@ export function Footer() {
             </p>
             {/* Socials */}
             <div className="mt-5 flex items-center gap-3">
-              {SOCIALS.map(({ icon: Icon, label, href }) => (
-                <a
-                  key={label}
-                  href={href}
-                  aria-label={label}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex size-9 items-center justify-center rounded-xl border border-violet-500/15 bg-background/60 text-muted-foreground transition-all hover:scale-105 hover:border-violet-500/40 hover:text-violet-600 dark:hover:text-violet-300"
-                >
-                  <Icon className="size-4" />
-                </a>
-              ))}
+              <Links place="Footer" />
             </div>
           </div>
 
